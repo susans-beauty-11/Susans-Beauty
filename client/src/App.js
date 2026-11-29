@@ -17605,7 +17605,7 @@ function sbcDetectAppEnvironment() {
     !window.MSStream;
   const isAndroid = /android/.test(ua);
   const platform = isAndroid ? 'android' : isIos ? 'ios' : 'desktop';
-  const isInAppBrowser = /fban|fbav|instagram|line/|micromessenger|snapchat|tiktok|gsa//.test(ua);
+    const isInAppBrowser = /fban|fbav|instagram|threads|line|micromessenger|snapchat|tiktok|gsa/i.test(ua);
 
   const isStandalone =
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
