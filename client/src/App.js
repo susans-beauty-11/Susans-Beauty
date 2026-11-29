@@ -76,7 +76,80 @@ const resolveApiBaseUrl = () => {
   return rawEnv || 'http://localhost:5000';
 };
 
-const API_BASE_URL = resolveApiBaseUrl();
+const isNativeMobileApp = () => {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
+      return Boolean(window.Capacitor.isNativePlatform());
+    }
+    const proto = String(window.location?.protocol || '').toLowerCase();
+    if (proto === 'capacitor:' || proto === 'ionic:') return true;
+    const host = String(window.location?.hostname || '').toLowerCase();
+    const ua = String(window.navigator?.userAgent || '').toLowerCase();
+    if ((host === 'localhost' || host === '127.0.0.1') && /android|iphone|ipad|ipod/.test(ua) && !/chrome|safari|firefox|edg/.test(ua)) {
+      return true;
+    }
+  } catch (e) {}
+  return false;
+};
+
+
+// PHASE 5: Safe Dynamic Capacitor Plugin Helpers (zero web-build errors)
+const NATIVE_APP_OAUTH_CALLBACK_URL = 'com.susansbeautyconsulting.app://auth-callback';
+
+const getCapacitorRuntimePlugin = (pluginName) => {
+  try {
+    if (typeof window === 'undefined') return null;
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    if (cap.Plugins && cap.Plugins[pluginName]) return cap.Plugins[pluginName];
+    return null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const openNativeSystemBrowser = async (targetUrl) => {
+  try {
+    const capBrowser = getCapacitorRuntimePlugin('Browser');
+    if (capBrowser && typeof capBrowser.open === 'function') {
+      await capBrowser.open({ url: targetUrl, presentationStyle: 'popover' });
+      return true;
+    }
+    const modName = '@capacitor/browser';
+    const mod = await import(/* webpackIgnore: true */ modName).catch(() => null);
+    if (mod && mod.Browser && typeof mod.Browser.open === 'function') {
+      await mod.Browser.open({ url: targetUrl, presentationStyle: 'popover' });
+      return true;
+    }
+  } catch (err) {
+    console.warn('Capacitor Browser fallback notice:', err?.message || err);
+  }
+  return false;
+};
+
+const closeNativeSystemBrowser = async () => {
+  try {
+    const capBrowser = getCapacitorRuntimePlugin('Browser');
+    if (capBrowser && typeof capBrowser.close === 'function') {
+      await capBrowser.close();
+      return;
+    }
+  } catch (e) {}
+};
+const API_BASE_URL = (() => {
+  if (typeof window === 'undefined') return '';
+  const envUrl = String(process.env.REACT_APP_API_URL || '').trim().replace(/\/+$/, '');
+  if (envUrl) return envUrl;
+  if (isNativeMobileApp()) {
+    return 'https://susansbeautyconsulting.com';
+  }
+  const hostname = String(window.location?.hostname || '').toLowerCase();
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:5000';
+  }
+  return '';
+})();
 
 // ---------------- ANALYTICS PHASE 2: SILENT CLIENT-SIDE TELEMETRY ENGINE ---------------- //
 
@@ -3244,14 +3317,24 @@ const SocialAuthButtonGrid = ({
       return;
     }
 
-    // Standard full-window 302 redirect via /api/auth/:provider/start -> Official Provider Sign-In Screen
+    // PHASE 5: Native OAuth uses system browser + com.susansbeautyconsulting.app:// return URL
+    const isNative = isNativeMobileApp();
     const startParams = new URLSearchParams({
       tier: effectiveTier || 'luminary',
       isSubscribing: effectiveIsSubscribing ? 'true' : 'false',
       mode: 'redirect',
-      returnOrigin: window.location.origin
+      returnOrigin: isNative ? NATIVE_APP_OAUTH_CALLBACK_URL : window.location.origin
     });
-    window.location.assign(`${API_BASE_URL}/api/auth/${provKey}/start?${startParams.toString()}`);
+    const oauthStartUrl = `${API_BASE_URL}/api/auth/${provKey}/start?${startParams.toString()}`;
+    if (isNative) {
+      openNativeSystemBrowser(oauthStartUrl).then((opened) => {
+        if (!opened) {
+          window.location.assign(oauthStartUrl);
+        }
+      });
+      return;
+    }
+    window.location.assign(oauthStartUrl);
   };
 
   const handleCompleteInlineSocialLogin = async (e, autoDemo = false) => {
@@ -17140,6 +17223,164 @@ const NewsletterDealsModal = ({ isOpen, onClose, initialEmail = '', initialName 
   );
 };
 
+// $0 Installable PWA Banner — 1-tap install on Android Chrome/Edge + 2-step Home Screen guide on iPhone Safari
+const PwaInstallPromptBanner = () => {
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isIosDevice, setIsIosDevice] = useState(false);
+  const [showIosSteps, setShowIosSteps] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isInstalling, setIsInstalling] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    // Never show if already installed and running in standalone full-screen app mode
+    const isStandalone =
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      Boolean(window.navigator?.standalone);
+    if (isStandalone) return undefined;
+
+    // Respect 14-day dismissal cooldown
+    try {
+      const dismissedAt = Number(localStorage.getItem('sbc_pwa_banner_dismissed_at') || 0);
+      if (dismissedAt && (Date.now() - dismissedAt) < 14 * 24 * 60 * 60 * 1000) {
+        return undefined;
+      }
+    } catch (e) {}
+
+    const ua = String(window.navigator?.userAgent || '').toLowerCase();
+    const isIos = /iphone|ipad|ipod/.test(ua) && !window.MSStream;
+    if (isIos) {
+      setIsIosDevice(true);
+      const iosTimer = setTimeout(() => setIsVisible(true), 2400);
+      return () => clearTimeout(iosTimer);
+    }
+
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsVisible(true);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsVisible(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  if (!isVisible) return null;
+
+  const handleDismiss = () => {
+    setIsVisible(false);
+    try {
+      localStorage.setItem('sbc_pwa_banner_dismissed_at', String(Date.now()));
+    } catch (e) {}
+  };
+
+  const handleInstallClick = async () => {
+    if (isIosDevice) {
+      setShowIosSteps((prev) => !prev);
+      return;
+    }
+    if (!deferredPrompt) return;
+    setIsInstalling(true);
+    try {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        setIsVisible(false);
+      }
+      setDeferredPrompt(null);
+    } catch (e) {
+      // User dismissed or browser blocked prompt
+    } finally {
+      setIsInstalling(false);
+    }
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label="Install Susan's Beauty Consulting App"
+      style={{
+        position: 'fixed',
+        bottom: '16px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 2400,
+        width: 'min(440px, calc(100vw - 24px))',
+        backgroundColor: '#FFF9F9',
+        border: '1.5px solid #B38B8F',
+        borderRadius: '20px',
+        padding: '12px 15px',
+        boxShadow: '0 12px 32px rgba(92, 84, 84, 0.25)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+        boxSizing: 'border-box'
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <img
+          src={logo}
+          alt="Susan's Beauty App Icon"
+          style={{ width: '42px', height: '42px', borderRadius: '10px', objectFit: 'contain', backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', flexShrink: 0, padding: '2px' }}
+        />
+        <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
+          <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: '1.08rem', fontWeight: 'bold', color: '#5C5454', lineHeight: '1.2' }}>
+            📲 Install Susan&apos;s Beauty App
+          </div>
+          <div style={{ fontFamily: 'sans-serif', fontSize: '0.74rem', color: '#736A6A', marginTop: '2px' }}>
+            Add to your home screen for instant full-screen Boutique &amp; Sanctuary access.
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={isInstalling}
+          onClick={handleInstallClick}
+          style={{
+            background: 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: '18px',
+            padding: '8px 14px',
+            fontFamily: 'sans-serif',
+            fontSize: '0.76rem',
+            fontWeight: 'bold',
+            cursor: isInstalling ? 'wait' : 'pointer',
+            flexShrink: 0
+          }}
+        >
+          {isInstalling ? 'Installing...' : isIosDevice ? (showIosSteps ? 'Hide Steps' : 'How to Add') : 'Install'}
+        </button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss install banner"
+          style={{ background: 'none', border: 'none', color: '#8A797A', fontSize: '1rem', cursor: 'pointer', padding: '2px 4px', flexShrink: 0 }}
+        >
+          ✕
+        </button>
+      </div>
+
+      {isIosDevice && showIosSteps && (
+        <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '9px 12px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454', textAlign: 'left', lineHeight: '1.45' }}>
+          <strong>On iPhone / iPad Safari:</strong><br />
+          1. Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom of Safari.<br />
+          2. Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+        </div>
+      )}
+    </div>
+  );
+};
+
 function App() {
   const [spotsRemaining, setSpotsRemaining] = useState(14);
   const [recentActivity, setRecentActivity] = useState(
@@ -17383,6 +17624,13 @@ function App() {
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [isEditingBilling, setIsEditingBilling] = useState(false);
   const [isOpeningBillingPortal, setIsOpeningBillingPortal] = useState(false);
+  // PHASE 3 APP STORE COMPLIANCE: Account Deletion & In-App Legal Modal State
+  const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
+  const [deleteAccountConfirmText, setDeleteAccountConfirmText] = useState('');
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState('');
+  const [accountDeletedNotice, setAccountDeletedNotice] = useState('');
+  const [inAppLegalModalType, setInAppLegalModalType] = useState('');
   const [accountStatusBanner, setAccountStatusBanner] = useState({ type: '', text: '' });
 
   useEffect(() => {
@@ -17704,6 +17952,67 @@ function App() {
       });
     } finally {
       setIsOpeningBillingPortal(false);
+    }
+  };
+
+  // PHASE 3 APP STORE COMPLIANCE: In-App Legal Viewer & Self-Service Account Deletion Handlers
+  const handleOpenLegalDoc = (docType, e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    setInAppLegalModalType(docType === 'terms' ? 'terms' : 'privacy');
+  };
+
+  const handleOpenDeleteAccountModal = () => {
+    setDeleteAccountConfirmText('');
+    setDeleteAccountError('');
+    setIsDeleteAccountModalOpen(true);
+  };
+
+  const handleCloseDeleteAccountModal = () => {
+    if (isDeletingAccount) return;
+    setIsDeleteAccountModalOpen(false);
+    setDeleteAccountConfirmText('');
+    setDeleteAccountError('');
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setDeleteAccountError('Your session has expired. Please sign in again before deleting your account.');
+      return;
+    }
+    if (deleteAccountConfirmText.trim().toUpperCase() !== 'DELETE') {
+      setDeleteAccountError('Please type DELETE in the confirmation box to continue.');
+      return;
+    }
+
+    setIsDeletingAccount(true);
+    setDeleteAccountError('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/users/me`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ confirmation: 'DELETE' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteAccountError(data.error || 'Could not delete your account. Please try again or contact support.');
+        return;
+      }
+
+      setIsDeleteAccountModalOpen(false);
+      setDeleteAccountConfirmText('');
+      setDeleteAccountError('');
+      handleLogOut();
+      setAccountDeletedNotice(
+        data.message || 'Your account, active subscriptions, and personal data have been permanently deleted.'
+      );
+    } catch {
+      setDeleteAccountError('Network error while contacting the server. Please check your connection and try again.');
+    } finally {
+      setIsDeletingAccount(false);
     }
   };
 
@@ -18115,6 +18424,183 @@ function App() {
       })
       .catch(() => {});
   }, []);
+
+
+  // PHASE 5: Native Capacitor Deep-Link Listener (OAuth Return & /product/:id Universal Links)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isNativeMobileApp()) return;
+    let listenerHandle = null;
+    let isCancelled = false;
+
+    const handleIncomingDeepLink = async (rawUrl) => {
+      if (!rawUrl || typeof rawUrl !== 'string') return;
+      let parsedUrl = null;
+      try {
+        parsedUrl = new URL(rawUrl);
+      } catch (e) {
+        return;
+      }
+
+      const scheme = String(parsedUrl.protocol || '').toLowerCase();
+      const host = String(parsedUrl.hostname || '').toLowerCase();
+      const pathname = String(parsedUrl.pathname || '');
+      const fullRoutePath = scheme === 'com.susansbeautyconsulting.app:'
+        ? `/${host}${pathname}`.replace(/\/+/g, '/')
+        : pathname;
+
+      // 1. Native OAuth Callback: com.susansbeautyconsulting.app://auth-callback?oauth_token=...
+      const oauthToken = parsedUrl.searchParams.get('oauth_token') || parsedUrl.searchParams.get('token');
+      const oauthError = parsedUrl.searchParams.get('oauth_error');
+      if (fullRoutePath.startsWith('/auth-callback') || oauthToken || oauthError) {
+        await closeNativeSystemBrowser();
+        if (oauthError) {
+          setAuthInlineError(oauthError);
+          setStep(0);
+          return;
+        }
+        if (oauthToken) {
+          const oauthProvider = parsedUrl.searchParams.get('oauth_provider') || 'google';
+          const subscribeTier = parsedUrl.searchParams.get('oauth_subscribe_tier') || '';
+          const isNewOAuthUser = parsedUrl.searchParams.get('oauth_is_new') === 'true';
+          try {
+            localStorage.setItem('token', oauthToken);
+            const meRes = await fetch(`${API_BASE_URL}/api/users/me`, {
+              headers: { Authorization: `Bearer ${oauthToken}` }
+            });
+            if (meRes.ok) {
+              const meData = await meRes.json();
+              if (meData && meData.user) {
+                const resolvedTier = String(subscribeTier || meData.user.membershipTier || 'basic').toLowerCase();
+                await handleSocialAuthSuccess(
+                  { token: oauthToken, user: meData.user, provider: oauthProvider },
+                  {
+                    tierOverride: resolvedTier,
+                    subscribingOverride: Boolean(subscribeTier) && ['luminary', 'radiance'].includes(resolvedTier),
+                    goToStep1: isNewOAuthUser && !subscribeTier && resolvedTier === 'basic'
+                  }
+                );
+              }
+            }
+          } catch (err) {
+            console.error('Native OAuth deep-link hydration error:', err);
+          }
+        }
+        return;
+      }
+
+      // 2. Product Universal / Deep Link: /product/:24hexId
+      const productMatch = fullRoutePath.match(/^\/product\/([0-9a-fA-F]{24})\/?$/);
+      if (productMatch) {
+        const targetPid = productMatch[1];
+        setStep(1);
+        fetch(`${API_BASE_URL}/api/products/${targetPid}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((prod) => {
+            if (prod && prod._id) setSelectedProduct(prod);
+          })
+          .catch(() => {});
+      }
+    };
+
+    const bindNativeAppListener = async () => {
+      try {
+        const capApp = getCapacitorRuntimePlugin('App');
+        if (!capApp || typeof capApp.addListener !== 'function') return;
+
+        // Also handle cold-start launch URL if app was opened directly from a link
+        if (typeof capApp.getLaunchUrl === 'function') {
+          const launchInfo = await capApp.getLaunchUrl().catch(() => null);
+          if (!isCancelled && launchInfo && launchInfo.url) {
+            handleIncomingDeepLink(launchInfo.url);
+          }
+        }
+
+        const handle = await capApp.addListener('appUrlOpen', (event) => {
+          if (!isCancelled && event && event.url) {
+            handleIncomingDeepLink(event.url);
+          }
+        });
+        if (isCancelled && handle && typeof handle.remove === 'function') {
+          handle.remove();
+        } else {
+          listenerHandle = handle;
+        }
+      } catch (err) {
+        console.warn('Native appUrlOpen listener setup skipped:', err?.message || err);
+      }
+    };
+
+    bindNativeAppListener();
+
+    return () => {
+      isCancelled = true;
+      if (listenerHandle && typeof listenerHandle.remove === 'function') {
+        listenerHandle.remove();
+      }
+    };
+  }, []);
+
+  // PHASE 5: Guarded Native Push Notification Token Registration (Order Updates & VIP Alerts)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isNativeMobileApp()) return;
+    const authToken = localStorage.getItem('token');
+    if (!authToken || !userDetails?.email) return;
+
+    const pushPlugin = getCapacitorRuntimePlugin('PushNotifications');
+    if (!pushPlugin || typeof pushPlugin.register !== 'function') return;
+
+    let regHandle = null;
+    let isCancelled = false;
+
+    const registerNativePush = async () => {
+      try {
+        const permStatus = await pushPlugin.checkPermissions();
+        let receivePerm = permStatus?.receive;
+        if (receivePerm === 'prompt' || receivePerm === 'prompt-with-rationale') {
+          const requested = await pushPlugin.requestPermissions();
+          receivePerm = requested?.receive;
+        }
+        if (receivePerm !== 'granted' || isCancelled) return;
+
+        regHandle = await pushPlugin.addListener('registration', async (tokenObj) => {
+          const deviceToken = String(tokenObj?.value || '').trim();
+          if (!deviceToken || isCancelled) return;
+          const capPlatform = String(window.Capacitor?.getPlatform?.() || 'android').toLowerCase();
+          const platform = capPlatform === 'ios' ? 'ios' : 'android';
+          try {
+            localStorage.setItem('sbc_native_push_token', deviceToken);
+            await fetch(`${API_BASE_URL}/api/users/me/push-token`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${authToken}`
+              },
+              body: JSON.stringify({
+                token: deviceToken,
+                platform,
+                deviceLabel: `${platform.toUpperCase()} App`
+              })
+            });
+          } catch (err) {
+            console.warn('Push token sync warning:', err?.message || err);
+          }
+        });
+
+        await pushPlugin.register();
+      } catch (err) {
+        console.warn('Native push registration skipped:', err?.message || err);
+      }
+    };
+
+    registerNativePush();
+
+    return () => {
+      isCancelled = true;
+      if (regHandle && typeof regHandle.remove === 'function') {
+        regHandle.remove();
+      }
+    };
+  }, [userDetails?.email]);
 
   // General Boot Sequence
   useEffect(() => {
@@ -19076,6 +19562,24 @@ function App() {
 
   const handleLogOut = () => {
     // Clear out the browser memory
+    // PHASE 5: Best-effort unregister native push token on sign-out
+    try {
+      const existingAuthToken = localStorage.getItem('token');
+      const savedPushToken = localStorage.getItem('sbc_native_push_token');
+      if (existingAuthToken && savedPushToken) {
+        fetch(`${API_BASE_URL}/api/users/me/push-token`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${existingAuthToken}`
+          },
+          body: JSON.stringify({ token: savedPushToken })
+        }).catch(() => {});
+      }
+      localStorage.removeItem('sbc_native_push_token');
+    } catch (e) {}
+
+
     localStorage.removeItem('token');
     localStorage.removeItem('authUser');
     localStorage.removeItem('currentStep');
@@ -19180,7 +19684,7 @@ function App() {
               <h3 style={{ color: '#5C5454' }}>3. Data Protection & Security</h3>
               <p>We never sell or rent your personal data. Payment processing is handled securely via Stripe, and social sign-in is authenticated via official OAuth 2.0 endpoints.</p>
               <h3 style={{ color: '#5C5454' }}>4. Contact & Account Deletion</h3>
-              <p>You may request access to, correction of, or deletion of your account data at any time by contacting <strong>susan.coke@susansbeautyconsulting.com</strong>.</p>
+              <p>You may permanently delete your account, cancel active memberships, and erase your personal data directly in the app at any time via <strong>Member Sanctuary → Account Info → Delete My Account</strong>, or by contacting <strong>susan.coke@susansbeautyconsulting.com</strong>.</p>
             </div>
           ) : (
             <div style={{ fontFamily: 'sans-serif', fontSize: '0.95rem', lineHeight: '1.7' }}>
@@ -19233,6 +19737,8 @@ function App() {
         authToken={localStorage.getItem('token')}
       />
 
+      <PwaInstallPromptBanner />
+
       <NewsletterDealsModal
         isOpen={isNewsletterModalOpen}
         onClose={() => setIsNewsletterModalOpen(false)}
@@ -19240,6 +19746,323 @@ function App() {
         initialName={userDetails?.name || ''}
         source={newsletterModalSource}
       />
+
+      {/* PHASE 3 APP STORE COMPLIANCE: Two-Step Delete Account Confirmation Modal */}
+      {isDeleteAccountModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-modal-title"
+          onClick={handleCloseDeleteAccountModal}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(44, 30, 24, 0.62)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9998,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '490px',
+              backgroundColor: '#FFFFFF',
+              border: '1.5px solid #D98A8A',
+              borderRadius: '22px',
+              padding: '28px 26px',
+              boxShadow: '0 22px 54px rgba(44, 30, 24, 0.28)',
+              textAlign: 'left',
+              color: '#5C5454'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <h3
+                id="delete-account-modal-title"
+                style={{
+                  margin: 0,
+                  fontFamily: "'Cormorant Garamond', serif",
+                  fontSize: '1.85rem',
+                  color: '#9E2A2B'
+                }}
+              >
+                Permanently Delete Account
+              </h3>
+              <button
+                type="button"
+                onClick={handleCloseDeleteAccountModal}
+                disabled={isDeletingAccount}
+                aria-label="Close delete account dialog"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '1.35rem',
+                  color: '#8A797A',
+                  cursor: isDeletingAccount ? 'not-allowed' : 'pointer',
+                  padding: '4px 8px'
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontFamily: 'sans-serif', fontSize: '0.9rem', lineHeight: '1.6', margin: '0 0 12px 0' }}>
+              This action is <strong>permanent and cannot be undone</strong>. Proceeding will immediately:
+            </p>
+
+            <ul style={{ fontFamily: 'sans-serif', fontSize: '0.86rem', lineHeight: '1.6', paddingLeft: '20px', margin: '0 0 16px 0', color: '#6A5B5C' }}>
+              <li>Cancel any active Stripe membership subscription so you will not be billed again.</li>
+              <li>Permanently erase your profile, Beauty Blueprint, saved favorites, inbox messages, and newsletter subscription.</li>
+              <li>Anonymize past boutique order contact details for required tax and accounting records.</li>
+            </ul>
+
+            <label
+              htmlFor="delete-account-confirm-input"
+              style={{
+                display: 'block',
+                fontFamily: 'sans-serif',
+                fontSize: '0.86rem',
+                fontWeight: 'bold',
+                color: '#5C5454',
+                marginBottom: '8px'
+              }}
+            >
+              Step 2 of 2 — Type <span style={{ color: '#9E2A2B' }}>DELETE</span> below to confirm:
+            </label>
+            <input
+              id="delete-account-confirm-input"
+              type="text"
+              value={deleteAccountConfirmText}
+              onChange={(e) => {
+                setDeleteAccountConfirmText(e.target.value);
+                if (deleteAccountError) setDeleteAccountError('');
+              }}
+              placeholder="Type DELETE"
+              autoComplete="off"
+              disabled={isDeletingAccount}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '12px 14px',
+                borderRadius: '12px',
+                border: '1.5px solid #D9B6B9',
+                fontFamily: 'sans-serif',
+                fontSize: '0.95rem',
+                letterSpacing: '0.08em',
+                color: '#2C1E18',
+                backgroundColor: '#FFFDFD',
+                marginBottom: '12px'
+              }}
+            />
+
+            {deleteAccountError && (
+              <div
+                style={{
+                  backgroundColor: '#FFF5F5',
+                  border: '1px solid #FFCDD2',
+                  color: '#C62828',
+                  borderRadius: '12px',
+                  padding: '10px 12px',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.85rem',
+                  marginBottom: '14px'
+                }}
+              >
+                {deleteAccountError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <button
+                type="button"
+                onClick={handleCloseDeleteAccountModal}
+                disabled={isDeletingAccount}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  color: '#5C5454',
+                  border: '1px solid #B38B8F',
+                  borderRadius: '22px',
+                  padding: '10px 20px',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.88rem',
+                  fontWeight: 'bold',
+                  cursor: isDeletingAccount ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Keep My Account
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteAccount}
+                disabled={isDeletingAccount || deleteAccountConfirmText.trim().toUpperCase() !== 'DELETE'}
+                style={{
+                  backgroundColor:
+                    isDeletingAccount || deleteAccountConfirmText.trim().toUpperCase() !== 'DELETE'
+                      ? '#E2B4B5'
+                      : '#B3261E',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '22px',
+                  padding: '10px 22px',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.88rem',
+                  fontWeight: 'bold',
+                  cursor:
+                    isDeletingAccount || deleteAccountConfirmText.trim().toUpperCase() !== 'DELETE'
+                      ? 'not-allowed'
+                      : 'pointer'
+                }}
+              >
+                {isDeletingAccount ? 'Deleting Account...' : 'Permanently Delete Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PHASE 3 APP STORE COMPLIANCE: In-App Privacy Policy & Terms of Service Modal */}
+      {inAppLegalModalType && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="in-app-legal-modal-title"
+          onClick={() => setInAppLegalModalType('')}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(44, 30, 24, 0.58)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9997,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '680px',
+              maxHeight: '84vh',
+              overflowY: 'auto',
+              backgroundColor: '#FFFFFF',
+              border: '1.5px solid #E8C5C8',
+              borderRadius: '24px',
+              padding: '30px 28px',
+              boxShadow: '0 22px 54px rgba(44, 30, 24, 0.26)',
+              textAlign: 'left',
+              color: '#5C5454'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', borderBottom: '1px solid #E8C5C8', paddingBottom: '12px', marginBottom: '18px' }}>
+              <div>
+                <h3
+                  id="in-app-legal-modal-title"
+                  style={{ margin: 0, fontFamily: "'Cormorant Garamond', serif", fontSize: '2rem', color: '#B38B8F' }}
+                >
+                  {inAppLegalModalType === 'terms'
+                    ? "Terms of Service — Susan's Beauty Consulting"
+                    : "Privacy Policy — Susan's Beauty Consulting"}
+                </h3>
+                <p style={{ margin: '4px 0 0 0', fontFamily: 'sans-serif', fontSize: '0.82rem', color: '#8A797A' }}>
+                  susansbeautyconsulting.com • Effective October 2026
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInAppLegalModalType('')}
+                aria-label="Close legal policy modal"
+                style={{
+                  background: '#FFF5F6',
+                  border: '1px solid #E8C5C8',
+                  borderRadius: '50%',
+                  width: '34px',
+                  height: '34px',
+                  fontSize: '1rem',
+                  color: '#5C5454',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {inAppLegalModalType === 'terms' ? (
+              <div style={{ fontFamily: 'sans-serif', fontSize: '0.92rem', lineHeight: '1.68' }}>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>1. Membership &amp; Boutique Services</h4>
+                <p style={{ margin: '0 0 14px 0' }}>
+                  Susan&apos;s Beauty Consulting provides personalized skincare and beauty consultations, curated membership ritual boxes (Free Membership, The Luminary Circle, and The Radiance Elite), and boutique skincare essentials.
+                </p>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>2. Account Registration &amp; Social Sign-In</h4>
+                <p style={{ margin: '0 0 14px 0' }}>
+                  You may register or sign in using your email address or an authorized social account (Google, Facebook, LinkedIn, X, TikTok, or Reddit). You are responsible for maintaining the confidentiality of your account credentials.
+                </p>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>3. Subscriptions, Billing &amp; Cancellations</h4>
+                <p style={{ margin: '0 0 14px 0' }}>
+                  Paid memberships (Luminary Circle and Radiance Elite) may be managed or cancelled at any time from your Member Sanctuary Account Info tab or by contacting support.
+                </p>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>4. Contact Information</h4>
+                <p style={{ margin: 0 }}>
+                  For questions regarding these Terms, contact <strong>susan.coke@susansbeautyconsulting.com</strong>.
+                </p>
+              </div>
+            ) : (
+              <div style={{ fontFamily: 'sans-serif', fontSize: '0.92rem', lineHeight: '1.68' }}>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>1. Information We Collect</h4>
+                <p style={{ margin: '0 0 14px 0' }}>
+                  When you sign in or create an account with Susan&apos;s Beauty Consulting, we collect your basic profile details (name, email address, optional phone/shipping details) and your Personalized Beauty Blueprint preferences.
+                </p>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>2. How We Use Your Information</h4>
+                <p style={{ margin: '0 0 14px 0' }}>
+                  We use your information solely to authenticate your account, personalize your beauty recommendations, fulfill boutique and membership box orders, and deliver order or consultation updates.
+                </p>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>3. Data Protection &amp; Payments</h4>
+                <p style={{ margin: '0 0 14px 0' }}>
+                  We never sell or rent your personal data. Payments are processed securely through Stripe, and social sign-in uses official OAuth 2.0 endpoints.
+                </p>
+                <h4 style={{ color: '#5C5454', margin: '0 0 6px 0' }}>4. Self-Service Account Deletion &amp; Contact</h4>
+                <p style={{ margin: 0 }}>
+                  You can permanently delete your account, cancel active subscriptions, and erase your personal data directly inside the app via <strong>Member Sanctuary → Account Info → Delete My Account</strong>, or by emailing <strong>susan.coke@susansbeautyconsulting.com</strong>.
+                </p>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '22px', paddingTop: '14px', borderTop: '1px solid #F2DFE1' }}>
+              <a
+                href={`https://susansbeautyconsulting.com/${inAppLegalModalType === 'terms' ? 'terms' : 'privacy'}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontFamily: 'sans-serif', fontSize: '0.84rem', color: '#B38B8F', textDecoration: 'underline' }}
+              >
+                Open full web version ↗
+              </a>
+              <button
+                type="button"
+                onClick={() => setInAppLegalModalType('')}
+                style={{
+                  backgroundColor: '#F2D4D7',
+                  border: '1px solid #B38B8F',
+                  borderRadius: '20px',
+                  padding: '8px 22px',
+                  fontFamily: "'Cormorant Garamond', serif",
+                  fontSize: '1.1rem',
+                  fontWeight: 'bold',
+                  color: '#5C5454',
+                  cursor: 'pointer'
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {(step === 0 || step === 4) && !isCartOpen && (
         <LilyCustomerConcierge
@@ -19783,6 +20606,40 @@ function App() {
                 </button>
               </div>
 
+              {/* PHASE 3 APP STORE COMPLIANCE: Account Deleted Confirmation Banner */}
+              {accountDeletedNotice && (
+                <div
+                  role="status"
+                  style={{
+                    maxWidth: '460px',
+                    margin: '0 auto 20px auto',
+                    padding: '12px 16px',
+                    borderRadius: '14px',
+                    backgroundColor: '#FFF9F9',
+                    border: '1.5px solid #B38B8F',
+                    color: '#5C5454',
+                    fontFamily: 'sans-serif',
+                    fontSize: '0.88rem',
+                    lineHeight: '1.5',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                    textAlign: 'left'
+                  }}
+                >
+                  <span>{accountDeletedNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAccountDeletedNotice('')}
+                    aria-label="Dismiss account deletion notice"
+                    style={{ background: 'none', border: 'none', color: '#8A797A', cursor: 'pointer', fontWeight: 'bold' }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
               {localStorage.getItem('token') && (
                 <div style={{ marginBottom: '22px' }}>
                   <button
@@ -19898,6 +20755,25 @@ function App() {
                       })
                     }
                   />
+                  {/* PHASE 3 APP STORE COMPLIANCE: Sign-Up Legal Links */}
+                  <p style={{ marginTop: '16px', marginBottom: 0, fontFamily: 'sans-serif', fontSize: '0.79rem', color: '#8A797A', lineHeight: '1.5' }}>
+                    By creating an account, you agree to our{' '}
+                    <a
+                      href="/terms"
+                      onClick={(e) => handleOpenLegalDoc('terms', e)}
+                      style={{ color: '#B38B8F', fontWeight: 'bold', textDecoration: 'underline' }}
+                    >
+                      Terms of Service
+                    </a>{' '}
+                    and{' '}
+                    <a
+                      href="/privacy"
+                      onClick={(e) => handleOpenLegalDoc('privacy', e)}
+                      style={{ color: '#B38B8F', fontWeight: 'bold', textDecoration: 'underline' }}
+                    >
+                      Privacy Policy
+                    </a>.
+                  </p>
                 </form>
               ) : (
                 <div style={{ maxWidth: '460px', margin: '0 auto' }}>
@@ -19938,6 +20814,24 @@ function App() {
                     >
                       Forgot your password?
                     </p>
+                    {/* PHASE 3 APP STORE COMPLIANCE: Sign-In Legal Links */}
+                    <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#8A797A' }}>
+                      <a
+                        href="/privacy"
+                        onClick={(e) => handleOpenLegalDoc('privacy', e)}
+                        style={{ color: '#8A797A', textDecoration: 'underline' }}
+                      >
+                        Privacy Policy
+                      </a>
+                      <span>•</span>
+                      <a
+                        href="/terms"
+                        onClick={(e) => handleOpenLegalDoc('terms', e)}
+                        style={{ color: '#8A797A', textDecoration: 'underline' }}
+                      >
+                        Terms of Service
+                      </a>
+                    </div>
                   </div>
                 </div>
               )}
@@ -23359,6 +24253,102 @@ function App() {
                       </div>
                     </div>
                   </form>
+
+                  {/* PHASE 3 APP STORE COMPLIANCE: Account Privacy, Legal & Self-Service Deletion Section */}
+                  <div
+                    style={{
+                      marginTop: '24px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1.5px solid #E8C5C8',
+                      borderRadius: '20px',
+                      padding: '24px 26px',
+                      boxShadow: '0 8px 24px rgba(179, 139, 143, 0.12)',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', paddingBottom: '18px', borderBottom: '1px solid #F2DFE1' }}>
+                      <div>
+                        <h4 style={{ margin: '0 0 6px 0', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.55rem', color: '#5C5454' }}>
+                          Privacy, Legal &amp; Data Rights
+                        </h4>
+                        <p style={{ margin: 0, fontFamily: 'sans-serif', fontSize: '0.86rem', color: '#736A6A', lineHeight: '1.55' }}>
+                          Review how Susan&apos;s Beauty Consulting protects your personal beauty profile and membership information.
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <a
+                          href="/privacy"
+                          onClick={(e) => handleOpenLegalDoc('privacy', e)}
+                          style={{
+                            display: 'inline-block',
+                            backgroundColor: '#FFF9F9',
+                            color: '#5C5454',
+                            border: '1px solid #B38B8F',
+                            borderRadius: '20px',
+                            padding: '8px 16px',
+                            fontFamily: 'sans-serif',
+                            fontSize: '0.83rem',
+                            fontWeight: 'bold',
+                            textDecoration: 'none'
+                          }}
+                        >
+                          Privacy Policy
+                        </a>
+                        <a
+                          href="/terms"
+                          onClick={(e) => handleOpenLegalDoc('terms', e)}
+                          style={{
+                            display: 'inline-block',
+                            backgroundColor: '#FFF9F9',
+                            color: '#5C5454',
+                            border: '1px solid #B38B8F',
+                            borderRadius: '20px',
+                            padding: '8px 16px',
+                            fontFamily: 'sans-serif',
+                            fontSize: '0.83rem',
+                            fontWeight: 'bold',
+                            textDecoration: 'none'
+                          }}
+                        >
+                          Terms of Service
+                        </a>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', paddingTop: '18px' }}>
+                      <div style={{ flex: '1 1 320px' }}>
+                        <h5 style={{ margin: '0 0 4px 0', fontFamily: 'sans-serif', fontSize: '0.96rem', color: '#9E2A2B' }}>
+                          Delete Account
+                        </h5>
+                        <p style={{ margin: 0, fontFamily: 'sans-serif', fontSize: '0.84rem', color: '#736A6A', lineHeight: '1.55' }}>
+                          Permanently delete your Sanctuary account, cancel any active Stripe membership subscription, and remove your personal Beauty Blueprint, saved favorites, inbox messages, and newsletter preferences.
+                        </p>
+                        {userDetails?.role === 'admin' && (
+                          <p style={{ margin: '6px 0 0 0', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#8A797A', fontStyle: 'italic' }}>
+                            Administrator accounts are protected from self-deletion to prevent accidental store lockout.
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleOpenDeleteAccountModal}
+                        disabled={userDetails?.role === 'admin'}
+                        style={{
+                          backgroundColor: userDetails?.role === 'admin' ? '#F5EFEF' : '#FFF5F5',
+                          color: userDetails?.role === 'admin' ? '#A89999' : '#B3261E',
+                          border: userDetails?.role === 'admin' ? '1px solid #E0D2D3' : '1.5px solid #D98A8A',
+                          borderRadius: '22px',
+                          padding: '11px 22px',
+                          fontFamily: 'sans-serif',
+                          fontSize: '0.88rem',
+                          fontWeight: 'bold',
+                          cursor: userDetails?.role === 'admin' ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        Delete My Account
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 

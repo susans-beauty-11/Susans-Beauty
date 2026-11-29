@@ -21,6 +21,10 @@ const allowedOrigins = [
   'http://127.0.0.1:5000',
   'https://susansbeautyconsulting.com',
   'https://www.susansbeautyconsulting.com'
+,
+  'capacitor://localhost',
+  'http://localhost',
+  'https://localhost'
 ];
 
 const isAllowedCorsOrigin = (origin) => {
@@ -1295,6 +1299,13 @@ const userSchema = new mongoose.Schema({
   socialProfiles: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
   recommendedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
   favoriteProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+  // PHASE 5: Native iOS & Android Push Notification Tokens
+  pushTokens: [{
+    token: { type: String, required: true, trim: true },
+    platform: { type: String, enum: ['ios', 'android', 'web'], default: 'android' },
+    deviceLabel: { type: String, default: '' },
+    updatedAt: { type: Date, default: Date.now }
+  }],
   resetPasswordToken: String,
   resetPasswordExpires: Date,
   createdAt: { type: Date, default: Date.now }
@@ -17788,7 +17799,22 @@ const renderOAuthPopupCompletionHtml = ({
   returnOrigin = 'http://localhost:3000',
   error = ''
 } = {}) => {
-  const cleanOrigin = String(sanitizeOAuthUrl(returnOrigin) || 'http://localhost:3000').replace(/\/+$/, '');
+  // PHASE 5: Strict allowlist for web & native Capacitor deep-link OAuth callbacks
+  const rawSanitizedOrigin = String(sanitizeOAuthUrl(returnOrigin) || 'http://localhost:3000').replace(/\/+$/, '');
+  const isNativeDeepLinkReturn = rawSanitizedOrigin.toLowerCase().startsWith('com.susansbeautyconsulting.app://');
+  const allowedWebOrigins = [
+    'https://susansbeautyconsulting.com',
+    'https://www.susansbeautyconsulting.com',
+    'http://localhost:3000',
+    'http://localhost:5000',
+    'capacitor://localhost',
+    'https://localhost',
+    'http://localhost'
+  ];
+  const cleanOrigin = isNativeDeepLinkReturn
+    ? 'com.susansbeautyconsulting.app://auth-callback'
+    : (allowedWebOrigins.includes(rawSanitizedOrigin) ? rawSanitizedOrigin : 'https://susansbeautyconsulting.com');
+
   const redirectParams = new URLSearchParams();
   if (error) {
     redirectParams.set('oauth_error', String(error));
@@ -17801,7 +17827,9 @@ const renderOAuthPopupCompletionHtml = ({
       redirectParams.set('oauth_subscribe_tier', String(membershipTier).toLowerCase());
     }
   }
-  const fallbackRedirectUrl = `${cleanOrigin}/?${redirectParams.toString()}`;
+  const fallbackRedirectUrl = isNativeDeepLinkReturn
+    ? `${cleanOrigin}?${redirectParams.toString()}`
+    : `${cleanOrigin}/?${redirectParams.toString()}`;
 
   const messagePayload = {
     type: error ? 'SUSAN_SOCIAL_AUTH_ERROR' : 'SUSAN_SOCIAL_AUTH_COMPLETE',
@@ -17876,6 +17904,7 @@ const renderOAuthPopupCompletionHtml = ({
   <div class="card">
     <h2>${error ? 'Sign-In Notice' : "Welcome to Susan's Sanctuary ✧"}</h2>
     <p>${escapeHtml(error || "Your membership account is ready! Returning to Susan's Beauty Consulting...")}</p>
+    ${isNativeDeepLinkReturn ? `<a href="${escapeHtml(fallbackRedirectUrl)}" style="display:inline-block;margin-top:18px;padding:11px 22px;border-radius:22px;background:#B38B8F;color:#FFFFFF;text-decoration:none;font-family:sans-serif;font-size:0.92rem;font-weight:bold;">Open Susan's Beauty App ✧</a>` : ''}
   </div>
   <script>
     (function() {
@@ -19065,6 +19094,226 @@ app.post('/api/users/me/billing-portal', authenticateToken, async (req, res) => 
     res.status(400).json({
       error: error.message || 'Could not open Stripe Billing Portal. Ensure your Customer Portal settings are saved in the Stripe Dashboard.'
     });
+  }
+});
+
+// PHASE 3 APP STORE COMPLIANCE: SELF-SERVICE ACCOUNT DELETION
+// DELETE /api/users/me — Authenticated self-deletion with Stripe subscription cancellation & PII removal
+app.delete('/api/users/me', authenticateToken, async (req, res) => {
+  try {
+    const rawConfirmation = req.body && typeof req.body.confirmation === 'string'
+      ? req.body.confirmation.trim().toUpperCase()
+      : '';
+
+    if (rawConfirmation !== 'DELETE') {
+      return res.status(400).json({
+        error: 'Explicit confirmation is required. Please type DELETE to permanently remove your account.'
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    const cleanEmail = normalizeEmail(user.email || '');
+    const protectedOwnerEmails = [
+      'susan.coke@susansbeautyconsulting.com',
+      'susansbeautyconsulting@gmail.com',
+      'susanseautyconsulting@gmail.com'
+    ];
+
+    if (
+      user.role === 'admin' ||
+      String(user.membershipTier || '').toLowerCase() === 'admin' ||
+      protectedOwnerEmails.includes(cleanEmail)
+    ) {
+      return res.status(403).json({
+        error: 'Primary administrator and owner accounts cannot be self-deleted from this screen.'
+      });
+    }
+
+    // 1. Cancel any active Stripe subscriptions so the member is never billed again
+    const canceledSubscriptions = [];
+    const rawStripeKey = cleanEnv(process.env.STRIPE_SECRET_KEY);
+    if (rawStripeKey) {
+      const subscriptionIdsToCancel = new Set();
+      const directSubId = String(user.stripeSubscriptionId || '').trim();
+      const billingSubId = String(user.billingInfo?.stripeSubscriptionId || '').trim();
+      if (directSubId.startsWith('sub_')) subscriptionIdsToCancel.add(directSubId);
+      if (billingSubId.startsWith('sub_')) subscriptionIdsToCancel.add(billingSubId);
+
+      const customerIds = new Set();
+      const directCustomerId = String(user.stripeCustomerId || '').trim();
+      const billingCustomerId = String(user.billingInfo?.stripeCustomerId || '').trim();
+      if (directCustomerId.startsWith('cus_')) customerIds.add(directCustomerId);
+      if (billingCustomerId.startsWith('cus_')) customerIds.add(billingCustomerId);
+
+      if (customerIds.size === 0 && cleanEmail) {
+        try {
+          const matchedCustomers = await stripe.customers.list({ email: cleanEmail, limit: 5 });
+          for (const cust of matchedCustomers?.data || []) {
+            if (cust && cust.id) customerIds.add(cust.id);
+          }
+        } catch (lookupErr) {
+          console.warn('Account deletion Stripe customer lookup warning:', lookupErr.message);
+        }
+      }
+
+      for (const customerId of customerIds) {
+        try {
+          const subList = await stripe.subscriptions.list({
+            customer: customerId,
+            status: 'all',
+            limit: 25
+          });
+          for (const sub of subList?.data || []) {
+            if (sub && sub.id && sub.status !== 'canceled' && sub.status !== 'incomplete_expired') {
+              subscriptionIdsToCancel.add(sub.id);
+            }
+          }
+        } catch (listErr) {
+          console.error('Account deletion Stripe subscription list error:', listErr.message);
+          return res.status(502).json({
+            error: 'Could not verify your active billing subscription before deletion. Please try again or contact support so you are not billed.'
+          });
+        }
+      }
+
+      for (const subId of subscriptionIdsToCancel) {
+        try {
+          const existingSub = await stripe.subscriptions.retrieve(subId);
+          if (existingSub && existingSub.status !== 'canceled' && existingSub.status !== 'incomplete_expired') {
+            await stripe.subscriptions.cancel(subId);
+            canceledSubscriptions.push(subId);
+          }
+        } catch (cancelErr) {
+          if (cancelErr && cancelErr.code === 'resource_missing') {
+            continue;
+          }
+          console.error('Account deletion Stripe cancel error:', cancelErr.message);
+          return res.status(502).json({
+            error: 'We could not automatically cancel your active Stripe subscription. Your account was not deleted — please try again or contact support.'
+          });
+        }
+      }
+    }
+
+    // 2. Remove newsletter opt-in & personal records across MongoDB
+    const safeEmailRegex = cleanEmail ? new RegExp('^' + escapeRegex(cleanEmail) + '$', 'i') : null;
+    const emailOrUserQuery = safeEmailRegex
+      ? { $or: [{ userId: user._id }, { userEmail: safeEmailRegex }] }
+      : { userId: user._id };
+
+    if (safeEmailRegex) {
+      await NewsletterSubscriber.deleteMany({ email: safeEmailRegex });
+    }
+    await InboxItem.deleteMany(emailOrUserQuery);
+    await Consultation.deleteMany({ userId: user._id });
+    await LilyChatHistory.deleteMany(emailOrUserQuery);
+    await LilySupportTicket.deleteMany(emailOrUserQuery);
+    await MemberMonthlyBox.deleteMany({ userId: user._id });
+    await Appointment.deleteMany({ clientId: user._id });
+    await Review.deleteMany({ clientId: user._id });
+
+    // 3. Anonymize historical order PII while preserving financial ledger totals for accounting
+    const anonSuffix = String(user._id).slice(-6);
+    const orderMatchQuery = safeEmailRegex
+      ? { $or: [{ userId: user._id }, { customerEmail: safeEmailRegex }] }
+      : { userId: user._id };
+
+    await Order.updateMany(orderMatchQuery, {
+      $set: {
+        userId: null,
+        customerEmail: `deleted-member-${anonSuffix}@anonymized.local`,
+        customerName: 'Deleted Member',
+        shipping_address: { anonymized: true },
+        shippingAddress: { anonymized: true },
+        notes: '[Personal contact details anonymized upon member account deletion]'
+      }
+    });
+
+    // 4. Permanently delete the User profile
+    await User.findByIdAndDelete(user._id);
+
+    return res.status(200).json({
+      success: true,
+      deleted: true,
+      canceledSubscriptions,
+      message: 'Your account, active subscriptions, and personal data have been permanently deleted.'
+    });
+  } catch (error) {
+    console.error('DELETE /api/users/me Error:', error);
+    return res.status(500).json({
+      error: 'An unexpected error occurred while deleting your account. Please try again or contact susan.coke@susansbeautyconsulting.com.'
+    });
+  }
+});
+
+// PHASE 5: NATIVE PUSH NOTIFICATION TOKEN REGISTRATION
+// POST /api/users/me/push-token — Registers or updates a native iOS/Android push token for the signed-in member
+app.post('/api/users/me/push-token', authenticateToken, async (req, res) => {
+  try {
+    const rawToken = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    const rawPlatform = typeof req.body?.platform === 'string' ? req.body.platform.trim().toLowerCase() : 'android';
+    const rawDeviceLabel = typeof req.body?.deviceLabel === 'string' ? req.body.deviceLabel.trim().slice(0, 80) : '';
+
+    if (!rawToken || rawToken.length < 16 || rawToken.length > 512 || /\s/.test(rawToken)) {
+      return res.status(400).json({ error: 'A valid device push token is required.' });
+    }
+
+    const cleanPlatform = ['ios', 'android', 'web'].includes(rawPlatform) ? rawPlatform : 'android';
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    // Ensure a shared device never sends this user's private alerts to another account
+    await User.updateMany(
+      { _id: { $ne: user._id }, 'pushTokens.token': rawToken },
+      { $pull: { pushTokens: { token: rawToken } } }
+    );
+
+    const existingTokens = Array.isArray(user.pushTokens) ? user.pushTokens : [];
+    const filtered = existingTokens.filter((entry) => entry && entry.token !== rawToken);
+    filtered.unshift({
+      token: rawToken,
+      platform: cleanPlatform,
+      deviceLabel: rawDeviceLabel,
+      updatedAt: new Date()
+    });
+
+    // Cap stored tokens per member to the 10 most recently active devices
+    user.pushTokens = filtered.slice(0, 10);
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      platform: cleanPlatform,
+      registeredCount: user.pushTokens.length
+    });
+  } catch (error) {
+    console.error('POST /api/users/me/push-token Error:', error);
+    return res.status(500).json({ error: 'Failed to register push notification token.' });
+  }
+});
+
+// DELETE /api/users/me/push-token — Unregisters a device push token (e.g. on sign-out)
+app.delete('/api/users/me/push-token', authenticateToken, async (req, res) => {
+  try {
+    const rawToken = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    if (!rawToken) {
+      return res.status(400).json({ error: 'Push token is required to unregister.' });
+    }
+    await User.updateOne(
+      { _id: req.user._id },
+      { $pull: { pushTokens: { token: rawToken } } }
+    );
+    return res.status(200).json({ success: true, removed: true });
+  } catch (error) {
+    console.error('DELETE /api/users/me/push-token Error:', error);
+    return res.status(500).json({ error: 'Failed to unregister push notification token.' });
   }
 });
 
@@ -25495,6 +25744,35 @@ for (const pubDir of [path.join(__dirname, 'public'), path.join(__dirname, 'clie
 
 
 
+
+// PHASE 1 PWA & FAVICON STATIC ASSET HANDLER — Ensures browser tabs, bookmarks & PWA never hit 404
+app.get(['/favicon.ico', '/favicon-32x32.png', '/favicon-16x16.png', '/apple-touch-icon.png', '/logo192.png', '/logo512.png', '/susans-logo.png', '/manifest.json', '/sw.js'], (req, res, next) => {
+  const reqFile = String(req.path || '').replace(/^\/+/, '');
+  const dirsToCheck = [
+    global.__sbcResolvedBuildDir,
+    path.join(__dirname, 'client', 'build'),
+    path.join(__dirname, 'client', 'public')
+  ].filter(Boolean);
+
+  for (const dir of dirsToCheck) {
+    const fullPath = path.join(dir, reqFile);
+    try {
+      if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+        if (reqFile === 'sw.js') {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          res.setHeader('Service-Worker-Allowed', '/');
+        } else if (reqFile === 'manifest.json') {
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+        return res.sendFile(fullPath);
+      }
+    } catch (e) {}
+  }
+  return next();
+});
 
 // Express 4 & Express 5 compatible SPA catch-all route with /product/:id SSR & real 404s (prevents Google Soft-404/Duplicates)
 app.get(

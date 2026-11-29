@@ -1,0 +1,43 @@
+{
+  "appId": "com.susansbeautyconsulting.app",
+  "appName": "Susan's Beauty",
+  "webDir": "build",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#FFF9F9",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "allowNavigation": [
+      "susansbeautyconsulting.com",
+      "*.susansbeautyconsulting.com",
+      "checkout.stripe.com",
+      "billing.stripe.com"
+    ]
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#FFF9F9",
+    "preferredContentMode": "mobile"
+  },
+  "android": {
+    "backgroundColor": "#FFF9F9",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "launchAutoHide": true,
+      "backgroundColor": "#FFF9F9",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#FFF9F9",
+      "overlaysWebView": false
+    }
+  }
+}

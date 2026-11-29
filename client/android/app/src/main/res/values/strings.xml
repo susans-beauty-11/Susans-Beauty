@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Susan\'s Beauty</string>
+    <string name="title_activity_main">Susan\'s Beauty</string>
+    <string name="package_name">com.susansbeautyconsulting.app</string>
+    <string name="custom_url_scheme">com.susansbeautyconsulting.app</string>
+</resources>

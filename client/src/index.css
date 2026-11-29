@@ -11,3 +11,14 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* SBC_MOBILE_SAFE_AREA_START */
+html, body {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: rgba(179, 139, 143, 0.22);
+}
+/* SBC_MOBILE_SAFE_AREA_END */
