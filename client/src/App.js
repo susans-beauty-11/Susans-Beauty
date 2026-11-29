@@ -7121,7 +7121,7 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '2rem', color: '#5C5454', margin: 0 }}>
-                🧪 Odie System Diagnostics & Boutique Test Lab ✧
+                🧪 Tina System Diagnostics & Boutique Test Lab ✧
               </h2>
               {fullDiagReport && (
                 <span style={{
@@ -7139,7 +7139,7 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
               )}
             </div>
             <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: '#8A797A', fontFamily: 'sans-serif' }}>
-              Verify MongoDB, Stripe & CJ v2 Webhooks, Stripe Balance API, CJ Dropshipping Wallet API, IONOS SMTP Email, and Odie's AI Brain in one click — or ask Odie to run and explain every test for you.
+              Verify MongoDB, Stripe & CJ v2 Webhooks, Stripe Balance API, CJ Dropshipping Wallet API, IONOS SMTP Email, and Tina's AI Brain in one click — or ask Tina to run and explain every test for you.
             </p>
           </div>
 
@@ -7168,13 +7168,13 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
                 onClick={() =>
                   onAskOdieToTest(
                     sendLiveEmailInSuite
-                      ? 'Odie, run the full 6-point system diagnostics suite with sendLiveTestEmail set to true and explain the results of every subsystem.'
-                      : 'Odie, run the full 6-point system diagnostics suite and explain the health of every subsystem.'
+                      ? 'Tina, run the full 6-point system diagnostics suite with sendLiveTestEmail set to true and explain the results of every subsystem.'
+                      : 'Tina, run the full 6-point system diagnostics suite and explain the health of every subsystem.'
                   )
                 }
                 style={{ backgroundColor: '#B38B8F', border: 'none', color: '#FFFFFF', padding: '11px 20px', borderRadius: '24px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer' }}
               >
-                🐾 Ask Odie to Run & Diagnose
+                ✨ Ask Tina to Run & Diagnose
               </button>
             )}
           </div>
@@ -7301,10 +7301,10 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
             {onAskOdieToTest && (
               <button
                 type="button"
-                onClick={() => onAskOdieToTest('Odie, clean any non-beauty items from our CJ catalog and let me know how many verified beauty products remain active.')}
+                onClick={() => onAskOdieToTest('Tina, clean any non-beauty items from our CJ catalog and let me know how many verified beauty products remain active.')}
                 style={{ backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 16px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1rem', cursor: 'pointer' }}
               >
-                🐾 Ask Odie to Clean Catalog
+                ✨ Ask Tina to Clean Catalog
               </button>
             )}
           </div>
@@ -8946,12 +8946,12 @@ const AdminFinancesAndOrders = ({
                     type="button"
                     onClick={() =>
                       onAskOdie(
-                        'Odie, execute a Stripe money dump of my available balance to the bank, reserving enough for active unshipped CJ orders.'
+                        'Tina, execute a Stripe money dump of my available balance to the bank, reserving enough for active unshipped CJ orders.'
                       )
                     }
                     style={{ flex: 1, backgroundColor: '#B38B8F', border: 'none', color: '#FFFFFF', padding: '12px 14px', borderRadius: '24px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: 'pointer' }}
                   >
-                    🐾 Ask Odie
+                    ✨ Ask Tina
                   </button>
                 )}
               </div>
@@ -9068,12 +9068,12 @@ const AdminFinancesAndOrders = ({
                     type="button"
                     onClick={() =>
                       onAskOdie(
-                        'Odie, move the wholesale funds needed for my active orders from Stripe to CJ Dropshipping and pay any open CJ orders.'
+                        'Tina, move the wholesale funds needed for my active orders from Stripe to CJ Dropshipping and pay any open CJ orders.'
                       )
                     }
                     style={{ backgroundColor: '#B38B8F', border: 'none', color: '#FFFFFF', padding: '12px 14px', borderRadius: '24px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: 'pointer' }}
                   >
-                    🐾 Ask Odie
+                    ✨ Ask Tina
                   </button>
                 )}
               </div>
@@ -9097,7 +9097,7 @@ const AdminFinancesAndOrders = ({
                 🏛️ Executive Treasury Transfer & Money Dump Ledger
               </h3>
               <p style={{ margin: '2px 0 0 0', fontSize: '0.85rem', color: '#8A797A', fontFamily: 'sans-serif' }}>
-                Permanent audit trail of every Stripe Money Dump bank payout and Stripe → CJ Dropshipping wholesale transfer triggered by Susan or Odie.
+                Permanent audit trail of every Stripe Money Dump bank payout and Stripe → CJ Dropshipping wholesale transfer triggered by Susan or Tina.
               </p>
             </div>
             <span style={{ backgroundColor: '#FFF0F2', color: '#B38B8F', padding: '4px 12px', borderRadius: '14px', fontSize: '0.82rem', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
@@ -9118,8 +9118,8 @@ const AdminFinancesAndOrders = ({
                       <span style={{ backgroundColor: '#FFFFFF', color: '#B38B8F', border: '1px solid #E8C5C8', padding: '2px 8px', borderRadius: '10px', fontSize: '0.74rem', fontWeight: 'bold' }}>
                         {tr.status}
                       </span>
-                      <span style={{ backgroundColor: tr.triggeredBy === 'odie' ? '#F6FBF7' : '#FFF0F2', color: tr.triggeredBy === 'odie' ? '#2E7D32' : '#5C5454', padding: '2px 8px', borderRadius: '10px', fontSize: '0.74rem', fontWeight: 'bold' }}>
-                        {tr.triggeredBy === 'odie' ? '🐾 Triggered by Odie' : '👩🏼‍💼 Triggered by Susan'}
+                      <span style={{ backgroundColor: (tr.triggeredBy === 'odie' || tr.triggeredBy === 'tina') ? '#F6FBF7' : '#FFF0F2', color: (tr.triggeredBy === 'odie' || tr.triggeredBy === 'tina') ? '#2E7D32' : '#5C5454', padding: '2px 8px', borderRadius: '10px', fontSize: '0.74rem', fontWeight: 'bold' }}>
+                        {(tr.triggeredBy === 'odie' || tr.triggeredBy === 'tina') ? '✨ Triggered by Tina' : '👩🏼‍💼 Triggered by Susan'}
                       </span>
                     </div>
                     <p style={{ margin: '4px 0 0 0', color: '#736A6A', fontSize: '0.82rem' }}>
@@ -10021,12 +10021,12 @@ const AdminAnalytics = ({ onOpenCurationTab, onOpenInventoryTab, onAskOdie }) =>
               type="button"
               onClick={() =>
                 onAskOdie(
-                  `Odie, analyze my site traffic and product engagement for the ${range} window, tell me my top viewed products and Blueprint demand gaps, and suggest what I should curate for members today.`
+                  `Tina, analyze my site traffic and product engagement for the ${range} window, tell me my top viewed products and Blueprint demand gaps, and suggest what I should curate for members today.`
                 )
               }
               style={{ backgroundColor: '#B38B8F', border: 'none', color: '#FFFFFF', padding: '9px 18px', borderRadius: '20px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: 'pointer' }}
             >
-              🐾 Ask Odie for Curation Strategy
+              ✨ Ask Tina for Curation Strategy
             </button>
           )}
         </div>
@@ -10511,7 +10511,7 @@ const AdminAnalytics = ({ onOpenCurationTab, onOpenInventoryTab, onAskOdie }) =>
         {Array.isArray(bpSupplyDemand.curationRecommendations) && bpSupplyDemand.curationRecommendations.length > 0 && (
           <div style={{ backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', borderRadius: '14px', padding: '14px 18px', marginBottom: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', color: '#5C5454' }}>
-              💡 Odie's Automated Curation & Inventory Recommendations for Susan:
+              💡 Tina's Automated Curation & Inventory Recommendations for Susan:
             </strong>
             {bpSupplyDemand.curationRecommendations.map((rec, i) => (
               <div key={i} style={{ fontSize: '0.86rem', color: '#5C5454', fontFamily: 'sans-serif' }}>
@@ -11078,12 +11078,12 @@ const AdminMonthlyBoxesAndCjStudio = ({
                 type="button"
                 onClick={() =>
                   onAskOdie(
-                    'Odie, curate profit-protected monthly boxes for all paid members under the strict 25% cost cap and audit every box for Blueprint match and net profit.'
+                    'Tina, curate profit-protected monthly boxes for all paid members under the strict 25% cost cap and audit every box for Blueprint match and net profit.'
                   )
                 }
                 style={{ backgroundColor: '#B38B8F', border: 'none', color: '#FFFFFF', padding: '10px 18px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.08rem', fontWeight: 'bold', cursor: 'pointer' }}
               >
-                🐾 Ask Odie to Curate & Audit Boxes
+                ✨ Ask Tina to Curate & Audit Boxes
               </button>
             )}
           </div>
@@ -11340,7 +11340,7 @@ const AdminMonthlyBoxesAndCjStudio = ({
                       </div>
 
                       <p style={{ margin: '4px 0 8px 0', fontSize: '0.84rem', color: '#736A6A', fontFamily: 'sans-serif' }}>
-                        📧 {box.memberEmail} • Curated by {box.curatedBy === 'odie' ? '🐾 Odie AI' : '👩🏼‍💼 Susan'} • {bp.archetypeTitle || 'Personal Blueprint Sanctuary'}
+                        📧 {box.memberEmail} • Curated by {(box.curatedBy === 'odie' || box.curatedBy === 'tina') ? '✨ Tina AI' : '👩🏼‍💼 Susan'} • {bp.archetypeTitle || 'Personal Blueprint Sanctuary'}
                       </p>
 
                       {/* Locked Blueprint Badges */}
@@ -11715,7 +11715,7 @@ const AdminMonthlyBoxesAndCjStudio = ({
 const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, onClearPendingPrompt }) => {
   const defaultGreeting = {
     role: 'model',
-    text: "Hello Susan ✧ I'm Odie, your Executive Boutique AI Assistant! My persistent Memory Bank is online, and I'm connected to your Profit-Protected Monthly Membership Boxes (≤25% cost cap), CJ Custom Labeling, live CJ shipping rates, boutique inventory, member blueprints, IONOS email, Central Time calendar, system diagnostics, and Stripe/CJ treasury. What would you like me to handle or remember for you today?"
+    text: "Hello Susan ✧ I'm Tina, your Ultimate Executive Boutique AI Assistant! My persistent Memory Bank is online, and I'm connected to your Profit-Protected Monthly Membership Boxes (≤25% cost cap), CJ Custom Labeling, live CJ shipping rates, boutique inventory, member blueprints, IONOS email, Central Time calendar, system diagnostics, and Stripe/CJ treasury. What would you like me to handle or remember for you today?"
   };
 
   const [messages, setMessages] = useState([defaultGreeting]);
@@ -11731,25 +11731,943 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   });
   const [memoryBanner, setMemoryBanner] = useState({ type: '', text: '' });
   const [input, setInput] = useState('');
+  // ---------------- TINA PHASE 7: COLD EMAIL OUTREACH MANAGER ---------------- //
+  const [outreachCampaigns, setOutreachCampaigns] = useState([]);
+  const [showOutreachManager, setShowOutreachManager] = useState(false);
+  const [outreachActionBusyId, setOutreachActionBusyId] = useState('');
+  const [outreachBanner, setOutreachBanner] = useState('');
+
+  const fetchOutreachCampaigns = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.campaigns)) setOutreachCampaigns(data.campaigns);
+      }
+    } catch (err) {
+      console.error('Failed to load Tina outreach campaigns:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchOutreachCampaigns();
+  }, []);
+
+  const handleToggleOutreachStatus = async (camp) => {
+    if (!camp?._id) return;
+    const nextAction = camp.status === 'ACTIVE' ? 'pause' : 'launch';
+    setOutreachActionBusyId(camp._id);
+    setOutreachBanner('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns/${camp._id}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ action: nextAction, sendFirstBatchNow: true })
+      });
+      const data = await res.json().catch(() => ({}));
+      setOutreachBanner(data.message || data.error || '');
+      await fetchOutreachCampaigns();
+    } catch (err) {
+      setOutreachBanner('⚠️ Network error updating campaign status.');
+    } finally {
+      setOutreachActionBusyId('');
+    }
+  };
+
+  const handleSendOutreachBatchNow = async (camp) => {
+    if (!camp?._id) return;
+    setOutreachActionBusyId(camp._id);
+    setOutreachBanner('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns/${camp._id}/send-now`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      setOutreachBanner(data.message || data.error || '');
+      await fetchOutreachCampaigns();
+    } catch (err) {
+      setOutreachBanner('⚠️ Network error sending batch.');
+    } finally {
+      setOutreachActionBusyId('');
+    }
+  };
+
+  const handleDeleteOutreachCampaign = async (campId) => {
+    const token = localStorage.getItem('token');
+    setOutreachActionBusyId(campId);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns/${campId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setOutreachCampaigns((prev) => prev.filter((c) => String(c._id) !== String(campId)));
+      }
+    } catch (err) {}
+    setOutreachActionBusyId('');
+  };
+  // ---------------- TINA PHASE 6: CJ PACKAGING & LABEL DESIGNER 1-CLICK BINDING ---------------- //
+  const [bindingDesignKey, setBindingDesignKey] = useState('');
+  const [boundDesignResultMap, setBoundDesignResultMap] = useState({});
+
+  const handleApplyPackagingDesign = async (card, scope = 'single') => {
+    if (!card) return;
+    const key = `${card.designId || card.assetId || card.productName}-${scope}`;
+    setBindingDesignKey(key);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/apply-packaging-design`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          scope,
+          productId: card.productId || '',
+          productName: card.productName || '',
+          logoUrl: card.artworkUrl || '',
+          brandText: card.brandText || "Susan's Beauty Consulting",
+          tagline: card.tagline || 'Personalized Luxury Skincare',
+          realCjLabelVid: card.detectedVids?.realCjLabelVid || '',
+          realCjPouchVid: card.detectedVids?.realCjPouchVid || '',
+          realCjBoxVid: card.detectedVids?.realCjBoxVid || '',
+          packagingCostUsd: Number(card.packagingCostUsd ?? 1.95),
+          enablePodProperties: true
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setBoundDesignResultMap((prev) => ({
+          ...prev,
+          [key]: `✓ Bound to ${data.updatedCount || 1} product(s)!`
+        }));
+      } else {
+        setBoundDesignResultMap((prev) => ({
+          ...prev,
+          [key]: `⚠️ ${data.error || 'Could not bind'}`
+        }));
+      }
+    } catch (err) {
+      setBoundDesignResultMap((prev) => ({
+        ...prev,
+        [key]: '⚠️ Network error'
+      }));
+    } finally {
+      setBindingDesignKey('');
+    }
+  };
+  // ---------------- TINA PHASE 5: AD & CREATIVE STUDIO GALLERY & LIVE VEO POLLER ---------------- //
+  const [tinaCreatives, setTinaCreatives] = useState([]);
+  const [showCreativeStudio, setShowCreativeStudio] = useState(false);
+  const [creativeFilter, setCreativeFilter] = useState('all'); // 'all' | 'image' | 'video' | 'audio'
+  const [copiedCreativeId, setCopiedCreativeId] = useState('');
+
+  const fetchTinaCreatives = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/creatives`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.creatives)) setTinaCreatives(data.creatives);
+      }
+    } catch (err) {
+      console.error('Failed to load Tina Creative Studio:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchTinaCreatives();
+  }, []);
+
+  // Poll any GENERATING Veo video creative every 6 seconds until READY or FAILED
+  useEffect(() => {
+    const pendingIds = new Set();
+    (tinaCreatives || []).forEach((c) => {
+      if (c && c.status === 'GENERATING' && (c._id || c.creativeId)) pendingIds.add(String(c._id || c.creativeId));
+    });
+    (messages || []).forEach((m) => {
+      (m?.creatives || []).forEach((c) => {
+        if (c && c.status === 'GENERATING' && (c._id || c.creativeId)) pendingIds.add(String(c._id || c.creativeId));
+      });
+    });
+    if (pendingIds.size === 0) return undefined;
+
+    const timer = setInterval(async () => {
+      const token = localStorage.getItem('token');
+      for (const cid of Array.from(pendingIds)) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/tina/creatives/${cid}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const updated = data?.creative;
+          if (!updated) continue;
+          setTinaCreatives((prev) => {
+            const exists = prev.some((item) => String(item._id || item.creativeId) === cid);
+            if (!exists) return [updated, ...prev];
+            return prev.map((item) => (String(item._id || item.creativeId) === cid ? updated : item));
+          });
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (!Array.isArray(m.creatives) || m.creatives.length === 0) return m;
+              const touched = m.creatives.some((c) => String(c._id || c.creativeId) === cid);
+              if (!touched) return m;
+              return {
+                ...m,
+                creatives: m.creatives.map((c) => (String(c._id || c.creativeId) === cid ? updated : c))
+              };
+            })
+          );
+        } catch (err) {}
+      }
+    }, 6000);
+
+    return () => clearInterval(timer);
+  }, [tinaCreatives, messages]);
+
+  const handleDeleteCreative = async (creativeId) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/creatives/${creativeId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTinaCreatives((prev) => prev.filter((c) => String(c._id || c.creativeId) !== String(creativeId)));
+      }
+    } catch (err) {
+      console.error('Failed to delete creative:', err);
+    }
+  };
+
+  const handleCopyCreativeText = (creativeId, textToCopy) => {
+    if (!textToCopy) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(textToCopy).catch(() => {});
+    }
+    setCopiedCreativeId(String(creativeId));
+    setTimeout(() => setCopiedCreativeId(''), 2000);
+  };
+
+  const renderTinaCreativeCard = (creative, idxKey, compact = false) => {
+    if (!creative) return null;
+    const cid = String(creative._id || creative.creativeId || idxKey);
+    const mediaHref = creative.mediaUrl || (creative.status === 'READY' ? `${API_BASE_URL}/api/tina/creatives/${cid}/media` : '');
+    const downloadHref = mediaHref ? `${mediaHref}${mediaHref.includes('?') ? '&' : '?'}download=1` : '';
+    const copyBundle = [
+      creative.adCaption || '',
+      Array.isArray(creative.hashtags) && creative.hashtags.length > 0 ? creative.hashtags.join(' ') : '',
+      creative.lyrics ? `\n${creative.lyrics}` : ''
+    ].filter(Boolean).join('\n');
+
+    return (
+      <div
+        key={cid}
+        style={{
+          backgroundColor: '#FFFDFD',
+          border: '1.5px solid #B38B8F',
+          borderRadius: '16px',
+          padding: compact ? '12px' : '14px 16px',
+          textAlign: 'left',
+          boxShadow: '0 6px 18px rgba(179, 139, 143, 0.16)'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          <div>
+            <span style={{ display: 'inline-block', backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '2px 8px', fontSize: '0.68rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginBottom: '4px' }}>
+              {creative.type === 'image' ? '🎨 IMAGE AD' : creative.type === 'video' ? '🎬 VEO VIDEO AD' : '🎵 BRAND SONG & JINGLE'} • {creative.platform || 'Boutique'}
+            </span>
+            <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: compact ? '1.08rem' : '1.22rem', fontWeight: 'bold', color: '#5C5454' }}>
+              {creative.title}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+            {copyBundle && (
+              <button
+                type="button"
+                onClick={() => handleCopyCreativeText(cid, copyBundle)}
+                style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', color: '#5C5454', padding: '5px 10px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+              >
+                {copiedCreativeId === cid ? '✓ Copied!' : '📋 Copy Copy/Lyrics'}
+              </button>
+            )}
+            {creative.status === 'READY' && downloadHref && (
+              <a
+                href={downloadHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '5px 11px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.72rem', fontWeight: 'bold', textDecoration: 'none' }}
+              >
+                ⬇ Download
+              </a>
+            )}
+            {compact && (
+              <button
+                type="button"
+                onClick={() => handleDeleteCreative(cid)}
+                style={{ background: 'none', border: 'none', color: '#A89999', cursor: 'pointer', fontSize: '0.85rem' }}
+                title="Delete creative"
+              >
+                🗑️
+              </button>
+            )}
+          </div>
+        </div>
+
+        {creative.status === 'GENERATING' && (
+          <div style={{ backgroundColor: '#FFF0F2', border: '1px dashed #B38B8F', borderRadius: '12px', padding: '14px', fontFamily: 'sans-serif', fontSize: '0.82rem', color: '#5C5454', marginBottom: '10px' }}>
+            ⏳ <strong>Rendering your Google Veo Video Ad in the background...</strong> This card refreshes automatically every 6 seconds.
+          </div>
+        )}
+
+        {creative.status === 'FAILED' && creative.errorMessage && (
+          <div style={{ backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '10px', padding: '10px 12px', fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#C62828', marginBottom: '10px' }}>
+            ⚠️ {creative.errorMessage}
+          </div>
+        )}
+
+        {creative.status === 'READY' && creative.type === 'image' && mediaHref && (
+          <div style={{ marginBottom: '10px', textAlign: 'center', backgroundColor: '#FFF9F9', borderRadius: '12px', padding: '8px', border: '1px solid #F2D4D7' }}>
+            <img
+              src={mediaHref}
+              alt={creative.title}
+              style={{ maxWidth: '100%', maxHeight: compact ? '210px' : '340px', borderRadius: '10px', objectFit: 'contain' }}
+            />
+          </div>
+        )}
+
+        {creative.status === 'READY' && creative.type === 'video' && mediaHref && (
+          <div style={{ marginBottom: '10px', backgroundColor: '#1A1616', borderRadius: '12px', overflow: 'hidden', border: '1px solid #E8C5C8' }}>
+            <video
+              controls
+              playsInline
+              src={mediaHref}
+              style={{ width: '100%', maxHeight: compact ? '220px' : '360px', display: 'block' }}
+            />
+          </div>
+        )}
+
+        {creative.status === 'READY' && creative.type === 'audio' && mediaHref && (
+          <div style={{ marginBottom: '10px', backgroundColor: '#FFF9F9', borderRadius: '12px', padding: '10px 12px', border: '1px solid #E8C5C8' }}>
+            {(creative.musicStyle || creative.bpm) && (
+              <div style={{ fontFamily: 'sans-serif', fontSize: '0.74rem', color: '#8A797A', fontWeight: 'bold', marginBottom: '6px' }}>
+                🎼 {[creative.musicStyle, creative.bpm].filter(Boolean).join(' • ')}
+              </div>
+            )}
+            <audio controls src={mediaHref} style={{ width: '100%' }} />
+          </div>
+        )}
+
+        {creative.lyrics && (
+          <pre style={{ backgroundColor: '#FFF9F9', border: '1px solid #F2D4D7', borderRadius: '10px', padding: '10px 12px', fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: '0.95rem', color: '#5C5454', whiteSpace: 'pre-wrap', margin: '0 0 8px 0', lineHeight: '1.45' }}>
+            {creative.lyrics}
+          </pre>
+        )}
+
+        {creative.adCaption && (
+          <p style={{ fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#5C5454', margin: '0 0 6px 0', lineHeight: '1.45' }}>
+            <strong>Ad Caption:</strong> {creative.adCaption}
+          </p>
+        )}
+
+        {Array.isArray(creative.hashtags) && creative.hashtags.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', fontFamily: 'sans-serif', fontSize: '0.72rem', color: '#B38B8F', fontWeight: 'bold' }}>
+            {creative.hashtags.map((tag, hIdx) => (
+              <span key={hIdx} style={{ backgroundColor: '#FFF0F2', borderRadius: '8px', padding: '2px 7px' }}>{tag}</span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+  // ---------------- TINA PHASE 4: COMPETITOR PRICE COMPARISON 1-CLICK APPLY ---------------- //
+  const [applyingPriceId, setApplyingPriceId] = useState('');
+  const [appliedPriceMap, setAppliedPriceMap] = useState({});
+
+  const handleApplyRecommendedPrice = async (card) => {
+    if (!card?.productId || !(Number(card?.recommendedRetailUsd) > 0)) return;
+    const token = localStorage.getItem('token');
+    setApplyingPriceId(card.productId);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/apply-recommended-price`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          productId: card.productId,
+          newRetailPrice: Number(card.recommendedRetailUsd)
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setAppliedPriceMap((prev) => ({
+          ...prev,
+          [card.productId]: Number(data.newPrice || card.recommendedRetailUsd)
+        }));
+      }
+    } catch (err) {
+      console.error('Failed to apply recommended price:', err);
+    } finally {
+      setApplyingPriceId('');
+    }
+  };
+  // ---------------- TINA PHASE 3: VOICE, MIC & LIVE CONVERSATION ENGINE ---------------- //
+  const [tinaVoiceEnabled, setTinaVoiceEnabled] = useState(true);
+  const [availableVoices, setAvailableVoices] = useState([]);
+  const [selectedVoiceName, setSelectedVoiceName] = useState(() => {
+    try { return localStorage.getItem('tina_preferred_voice') || ''; } catch (e) { return ''; }
+  });
+  const [isMicListening, setIsMicListening] = useState(false);
+  const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
+  const [isTinaSpeaking, setIsTinaSpeaking] = useState(false);
+  const [isConversationMode, setIsConversationMode] = useState(false);
+  const [isConversationMuted, setIsConversationMuted] = useState(false);
+  const [voicePhase, setVoicePhase] = useState('idle'); // 'idle' | 'listening' | 'transcribing' | 'thinking' | 'speaking'
+  const [liveTranscriptPreview, setLiveTranscriptPreview] = useState('');
+  const [voiceStatusNotice, setVoiceStatusNotice] = useState('');
+
+  const speechRecRef = React.useRef(null);
+  const mediaRecorderRef = React.useRef(null);
+  const audioChunksRef = React.useRef([]);
+  const conversationModeRef = React.useRef(false);
+  const conversationMutedRef = React.useRef(false);
+  const voiceEnabledRef = React.useRef(true);
+  const prevThinkingRef = React.useRef(false);
+  const lastConversationSentRef = React.useRef(0);
+
+  useEffect(() => { conversationModeRef.current = isConversationMode; }, [isConversationMode]);
+  useEffect(() => { conversationMutedRef.current = isConversationMuted; }, [isConversationMuted]);
+  useEffect(() => { voiceEnabledRef.current = tinaVoiceEnabled; }, [tinaVoiceEnabled]);
+
+  // Load available SpeechSynthesis voices & auto-pick a warm natural female English voice
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const loadVoices = () => {
+      const all = window.speechSynthesis.getVoices() || [];
+      const english = all.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
+      const list = english.length > 0 ? english : all;
+      setAvailableVoices(list);
+      if (!selectedVoiceName && list.length > 0) {
+        const preferredOrder = [
+          /google us english/i,
+          /microsoft (aria|jenny|ava|emma|sonia|zira)/i,
+          /samantha|allison|victoria|karen|moira|tessa/i,
+          /natural|neural|female/i
+        ];
+        let chosen = null;
+        for (const rx of preferredOrder) {
+          chosen = list.find((v) => rx.test(v.name));
+          if (chosen) break;
+        }
+        if (!chosen) chosen = list[0];
+        if (chosen?.name) setSelectedVoiceName(chosen.name);
+      }
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => {
+      try {
+        window.speechSynthesis.onvoiceschanged = null;
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+      if (speechRecRef.current) {
+        try { speechRecRef.current.abort(); } catch (e) {}
+      }
+    };
+    // eslint-disable-next-line
+  }, []);
+
+  const cleanTextForTinaSpeech = (raw = '') =>
+    String(raw || '')
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(/\*\*([^*]+)\*\*/g, 'const [input, setInput] = useState('');')
+      .replace(/[#*_`~>|]/g, ' ')
+      .replace(/[✧✨🧠🐾📁📄📊📎🎤🎙️🔊🔇⏹️✋🗑️⚠️✅🚀🧹🔄🏷️✈️✉️🌸💡🧪]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 1400);
+
+  const stopTinaSpeaking = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    setIsTinaSpeaking(false);
+    if (!isMicListening) setVoicePhase('idle');
+  };
+
+  const speakTinaReply = (rawText, onFinishedCallback = null) => {
+    const spokenText = cleanTextForTinaSpeech(rawText);
+    if (!spokenText) {
+      if (onFinishedCallback) onFinishedCallback();
+      return;
+    }
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      if (onFinishedCallback) onFinishedCallback();
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      const chosenVoice = (availableVoices || []).find((v) => v.name === selectedVoiceName);
+      if (chosenVoice) utter.voice = chosenVoice;
+      utter.rate = 1.02;
+      utter.pitch = 1.03;
+      utter.volume = 1.0;
+      utter.onstart = () => {
+        setIsTinaSpeaking(true);
+        setVoicePhase('speaking');
+      };
+      utter.onend = () => {
+        setIsTinaSpeaking(false);
+        setVoicePhase('idle');
+        if (onFinishedCallback) onFinishedCallback();
+      };
+      utter.onerror = () => {
+        setIsTinaSpeaking(false);
+        setVoicePhase('idle');
+        if (onFinishedCallback) onFinishedCallback();
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (err) {
+      setIsTinaSpeaking(false);
+      if (onFinishedCallback) onFinishedCallback();
+    }
+  };
+
+  // Automatically speak Tina's typed chat replies when Voice is toggled On (outside Conversation Mode)
+  useEffect(() => {
+    const justFinishedThinking = prevThinkingRef.current && !isThinking;
+    prevThinkingRef.current = isThinking;
+    if (!justFinishedThinking) return;
+    if (!voiceEnabledRef.current || conversationModeRef.current) return;
+    if (Date.now() - lastConversationSentRef.current < 2500) return;
+    const lastMsg = Array.isArray(messages) && messages.length > 0 ? messages[messages.length - 1] : null;
+    if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content) {
+      speakTinaReply(lastMsg.content);
+    }
+    // eslint-disable-next-line
+  }, [isThinking, messages]);
+
+  const stopAllMicCapture = () => {
+    if (speechRecRef.current) {
+      try { speechRecRef.current.onend = null; speechRecRef.current.stop(); } catch (e) {}
+      speechRecRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (e) {}
+    }
+    setIsMicListening(false);
+    setLiveTranscriptPreview('');
+  };
+
+  // Sends a voice-captured utterance directly to Tina and loops back to listening in Conversation Mode
+  const sendVoiceTurnToTina = async (spokenText) => {
+    const cleanPrompt = String(spokenText || '').trim();
+    if (!cleanPrompt) {
+      if (conversationModeRef.current && !conversationMutedRef.current) {
+        setTimeout(() => startTinaMicCapture({ forConversation: true }), 400);
+      }
+      return;
+    }
+
+    lastConversationSentRef.current = Date.now();
+    setVoicePhase('thinking');
+    setIsThinking(true);
+    const userBubble = { role: 'user', content: cleanPrompt };
+    const nextHistory = [...messages, userBubble];
+    setMessages(nextHistory);
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          message: cleanPrompt,
+          history: nextHistory.slice(-16).map((m) => ({ role: m.role, content: m.content }))
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      const replyText = res.ok
+        ? (data.reply || "I'm right here, Susan ✧ How may Tina help?")
+        : `⚠️ Tina voice connection notice: ${data.error || 'Please try again.'}`;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: replyText,
+          actionsExecuted: Array.isArray(data.actionsExecuted) ? data.actionsExecuted : [],
+          priceComparisons: Array.isArray(data.priceComparisons) ? data.priceComparisons : [],
+          creatives: Array.isArray(data.creatives) ? data.creatives : [],
+          packagingDesigns: Array.isArray(data.packagingDesigns) ? data.packagingDesigns : []
+        }
+      ]);
+      if (Array.isArray(data.memories) && typeof setMemories === 'function') {
+        setMemories(data.memories);
+      }
+      if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
+      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
+      setIsThinking(false);
+
+      if (voiceEnabledRef.current || conversationModeRef.current) {
+        speakTinaReply(replyText, () => {
+          if (conversationModeRef.current && !conversationMutedRef.current) {
+            setTimeout(() => {
+              if (conversationModeRef.current && !conversationMutedRef.current) {
+                startTinaMicCapture({ forConversation: true });
+              }
+            }, 450);
+          }
+        });
+      } else {
+        setVoicePhase('idle');
+      }
+    } catch (err) {
+      setIsThinking(false);
+      setVoicePhase('idle');
+      setVoiceStatusNotice('⚠️ Network error sending voice message to Tina.');
+    }
+  };
+
+  // Universal MediaRecorder -> Gemini /api/admin/tina/transcribe fallback for browsers without Web Speech API
+  const startGeminiAudioRecorderFallback = async ({ forConversation = false } = {}) => {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setVoiceStatusNotice('⚠️ Microphone access is not available in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      const recorder = new MediaRecorder(stream, { mimeType });
+      audioChunksRef.current = [];
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setIsMicListening(false);
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        if (!blob || blob.size < 400) {
+          setVoicePhase('idle');
+          return;
+        }
+        setIsTranscribingAudio(true);
+        setVoicePhase('transcribing');
+        try {
+          const base64Audio = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ''));
+            r.onerror = () => reject(new Error('Failed reading audio'));
+            r.readAsDataURL(blob);
+          });
+          const token = localStorage.getItem('token');
+          const res = await fetch(`${API_BASE_URL}/api/admin/tina/transcribe`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ audioBase64: base64Audio, mimeType })
+          });
+          const data = await res.json().catch(() => ({}));
+          const transcript = String(data.transcript || '').trim();
+          setIsTranscribingAudio(false);
+          if (transcript) {
+            if (forConversation || conversationModeRef.current) {
+              sendVoiceTurnToTina(transcript);
+            } else {
+              setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+              setVoicePhase('idle');
+            }
+          } else {
+            setVoicePhase('idle');
+            setVoiceStatusNotice('⚠️ Could not hear speech clearly. Tap the mic to try again.');
+          }
+        } catch (err) {
+          setIsTranscribingAudio(false);
+          setVoicePhase('idle');
+          setVoiceStatusNotice('⚠️ Audio transcription failed. Please try again.');
+        }
+      };
+
+      recorder.start();
+      setIsMicListening(true);
+      setVoicePhase('listening');
+      setVoiceStatusNotice('🎤 Recording with Gemini Audio... Click the Mic again when finished speaking.');
+    } catch (err) {
+      setVoiceStatusNotice('⚠️ Microphone permission was denied. Please allow mic access in your browser.');
+    }
+  };
+
+  const startTinaMicCapture = ({ forConversation = false } = {}) => {
+    setVoiceStatusNotice('');
+    stopTinaSpeaking();
+
+    const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRec) {
+      startGeminiAudioRecorderFallback({ forConversation });
+      return;
+    }
+
+    try {
+      stopAllMicCapture();
+      const recognition = new SpeechRec();
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      speechRecRef.current = recognition;
+
+      let finalTranscript = '';
+      recognition.onstart = () => {
+        setIsMicListening(true);
+        setVoicePhase('listening');
+        setLiveTranscriptPreview('');
+      };
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0]?.transcript || '';
+          if (event.results[i].isFinal) finalTranscript += `${piece} `;
+          else interim += piece;
+        }
+        setLiveTranscriptPreview((finalTranscript + interim).trim());
+      };
+      recognition.onerror = (event) => {
+        setIsMicListening(false);
+        if (event.error === 'not-allowed') {
+          setVoiceStatusNotice('⚠️ Microphone permission denied. Please allow mic access in your browser bar.');
+          setIsConversationMode(false);
+          setVoicePhase('idle');
+        } else if (event.error === 'no-speech' && conversationModeRef.current && !conversationMutedRef.current) {
+          setTimeout(() => {
+            if (conversationModeRef.current && !conversationMutedRef.current) {
+              startTinaMicCapture({ forConversation: true });
+            }
+          }, 500);
+        } else {
+          setVoicePhase('idle');
+        }
+      };
+      recognition.onend = () => {
+        setIsMicListening(false);
+        const spoken = finalTranscript.trim();
+        setLiveTranscriptPreview('');
+        if (spoken) {
+          if (forConversation || conversationModeRef.current) {
+            sendVoiceTurnToTina(spoken);
+          } else {
+            setInput((prev) => (prev ? `${prev} ${spoken}` : spoken));
+            setVoicePhase('idle');
+          }
+        } else if (conversationModeRef.current && !conversationMutedRef.current) {
+          setTimeout(() => {
+            if (conversationModeRef.current && !conversationMutedRef.current) {
+              startTinaMicCapture({ forConversation: true });
+            }
+          }, 600);
+        } else {
+          setVoicePhase('idle');
+        }
+      };
+      recognition.start();
+    } catch (err) {
+      startGeminiAudioRecorderFallback({ forConversation });
+    }
+  };
+
+  const handleToggleMicButton = () => {
+    if (isMicListening) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      } else if (speechRecRef.current) {
+        try { speechRecRef.current.stop(); } catch (e) {}
+      }
+      setIsMicListening(false);
+      return;
+    }
+    startTinaMicCapture({ forConversation: false });
+  };
+
+  const handleToggleConversationMode = () => {
+    if (isConversationMode) {
+      conversationModeRef.current = false;
+      setIsConversationMode(false);
+      setIsConversationMuted(false);
+      stopAllMicCapture();
+      stopTinaSpeaking();
+      setVoicePhase('idle');
+      setVoiceStatusNotice('');
+      return;
+    }
+    setTinaVoiceEnabled(true);
+    voiceEnabledRef.current = true;
+    setIsConversationMuted(false);
+    conversationMutedRef.current = false;
+    setIsConversationMode(true);
+    conversationModeRef.current = true;
+    startTinaMicCapture({ forConversation: true });
+  };
+
+  const handleInterruptAndSpeak = () => {
+    stopTinaSpeaking();
+    setIsConversationMuted(false);
+    conversationMutedRef.current = false;
+    startTinaMicCapture({ forConversation: true });
+  };
+  const [pendingAttachments, setPendingAttachments] = useState([]);
+  const [isUploadingAsset, setIsUploadingAsset] = useState(false);
+  const [tinaAssets, setTinaAssets] = useState([]);
+  const [showAssetVault, setShowAssetVault] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState('');
+  const fileInputRef = React.useRef(null);
+
+  const fetchTinaAssets = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/assets`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.assets)) setTinaAssets(data.assets);
+      }
+    } catch (err) {
+      console.error('Failed to load Tina Asset Vault:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchTinaAssets();
+  }, []);
+
+  const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+
+  const handleTinaFileSelect = async (e) => {
+    const files = Array.from(e.target?.files || []);
+    if (e.target) e.target.value = '';
+    if (files.length === 0) return;
+
+    const token = localStorage.getItem('token');
+    setIsUploadingAsset(true);
+    setUploadNotice('');
+    const newlyAdded = [];
+
+    for (const file of files.slice(0, 4)) {
+      if (file.size > 12 * 1024 * 1024) {
+        setUploadNotice(`⚠️ "${file.name}" is over the 12 MB limit.`);
+        continue;
+      }
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        const res = await fetch(`${API_BASE_URL}/api/admin/tina/upload`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            dataBase64: dataUrl
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.asset) {
+          newlyAdded.push({
+            ...data.asset,
+            localPreviewUrl: file.type && file.type.startsWith('image/') ? dataUrl : ''
+          });
+        } else {
+          setUploadNotice(`⚠️ Upload failed for "${file.name}": ${data.error || 'Server error'}`);
+        }
+      } catch (err) {
+        setUploadNotice(`⚠️ Could not upload "${file.name}".`);
+      }
+    }
+
+    if (newlyAdded.length > 0) {
+      setPendingAttachments((prev) => [...prev, ...newlyAdded].slice(0, 6));
+      fetchTinaAssets();
+    }
+    setIsUploadingAsset(false);
+  };
+
+  const handleRemovePendingAttachment = (assetId) => {
+    setPendingAttachments((prev) => prev.filter((a) => String(a.assetId || a._id) !== String(assetId)));
+  };
+
+  const handleAttachFromVault = (asset) => {
+    if (!asset) return;
+    setPendingAttachments((prev) => {
+      if (prev.some((p) => String(p.assetId || p._id) === String(asset.assetId || asset._id))) return prev;
+      return [...prev, asset].slice(0, 6);
+    });
+    setShowAssetVault(false);
+  };
+
+  const handleDeleteVaultAsset = async (assetId) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/assets/${assetId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTinaAssets((prev) => prev.filter((a) => String(a._id) !== String(assetId)));
+        setPendingAttachments((prev) => prev.filter((a) => String(a.assetId || a._id) !== String(assetId)));
+      }
+    } catch (err) {
+      console.error('Failed to delete Tina asset:', err);
+    }
+  };
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = React.useRef(null);
 
   const quickActions = [
-    { label: '🎁 Curate Monthly Boxes (≤25% Cap)', prompt: 'Odie, curate profit-protected monthly membership boxes for all paid members under the strict 25% cost cap and summarize each box cost and net profit.' },
-    { label: '🏷️ Enable CJ Custom Labeling', prompt: "Odie, enable CJ custom labeling with Susan's Rose-Gold Custom Box & Seal across the boutique catalog and recalculate retail prices." },
-    { label: '✈️ Update CJ Shipping & Prices', prompt: 'Odie, update our boutique CJ shipping method to CJPacket Sensitive with shipping included in retail prices across all products.' },
-    { label: '📈 Site Analytics & Top Products', prompt: 'Odie, analyze my site traffic, top viewed and highest-converting products, and tell me which products I should curate for members today.' },
-    { label: '🧠 Teach Odie a Rule', prompt: 'Odie, remember this business rule: Always include a complimentary luxury sample note for Radiance Elite members.' },
-    { label: '🧪 Run 6-Point Diagnostics', prompt: 'Odie, run the full 6-point system diagnostics suite and tell me if every subsystem is healthy.' },
-    { label: '💸 Check Stripe & CJ Balances', prompt: 'Odie, check my live Stripe account balance, CJ Dropshipping wallet balance, and summarize my Past, Present, and Future orders.' },
-    { label: '🏦 Stripe Money Dump (Keep CJ Reserve)', prompt: 'Odie, execute a Stripe money dump of my available balance to the bank, reserving enough for active unshipped CJ orders.' },
-    { label: '💳 Top Up CJ Wallet ($100 Card)', prompt: 'Odie, top up my CJ Dropshipping Wallet Reserve with $100 using my bank card and automatically pay any waiting CJ orders.' },
-    { label: '📦 Move Stripe Funds to CJ', prompt: 'Odie, move the wholesale funds needed for my active orders from Stripe to CJ Dropshipping and pay any open CJ orders.' },
-    { label: '🔄 Sync CJ Order Tracking', prompt: 'Odie, sync my CJ Dropshipping orders and tell me if any Present orders have new tracking numbers.' },
-    { label: '➕ Add Custom Product', prompt: 'Odie, add a new product called "Rosewater Luminous Mist" priced at $48 with tags "skincare, hydration, mist" and a short description.' },
-    { label: '✨ Curate for Member', prompt: 'Odie, recommend the best hydrating product from our inventory to our newest member with a warm personal note from me.' },
-    { label: '📅 Schedule Consultation', prompt: 'Odie, schedule a 1-on-1 consultation with our newest member for tomorrow at 2:00 PM CT with notes "Seasonal Skincare Check-In".' },
-    { label: '🔔 Send Consultation Reminder', prompt: 'Odie, send an immediate consultation reminder email for my next upcoming appointment.' }
+    { label: '🎁 Curate Monthly Boxes (≤25% Cap)', prompt: 'Tina, curate profit-protected monthly membership boxes for all paid members under the strict 25% cost cap and summarize each box cost and net profit.' },
+    { label: '🏷️ Enable CJ Custom Labeling', prompt: "Tina, enable CJ custom labeling with Susan's Rose-Gold Custom Box & Seal across the boutique catalog and recalculate retail prices." },
+    { label: '✈️ Update CJ Shipping & Prices', prompt: 'Tina, update our boutique CJ shipping method to CJPacket Sensitive with shipping included in retail prices across all products.' },
+    { label: '📈 Site Analytics & Top Products', prompt: 'Tina, analyze my site traffic, top viewed and highest-converting products, and tell me which products I should curate for members today.' },
+    { label: '🧠 Teach Tina a Rule', prompt: 'Tina, remember this business rule: Always include a complimentary luxury sample note for Radiance Elite members.' },
+    { label: '🧪 Run 6-Point Diagnostics', prompt: 'Tina, run the full 6-point system diagnostics suite and tell me if every subsystem is healthy.' },
+    { label: '💸 Check Stripe & CJ Balances', prompt: 'Tina, check my live Stripe account balance, CJ Dropshipping wallet balance, and summarize my Past, Present, and Future orders.' },
+    { label: '🏦 Stripe Money Dump (Keep CJ Reserve)', prompt: 'Tina, execute a Stripe money dump of my available balance to the bank, reserving enough for active unshipped CJ orders.' },
+    { label: '💳 Top Up CJ Wallet ($100 Card)', prompt: 'Tina, top up my CJ Dropshipping Wallet Reserve with $100 using my bank card and automatically pay any waiting CJ orders.' },
+    { label: '📦 Move Stripe Funds to CJ', prompt: 'Tina, move the wholesale funds needed for my active orders from Stripe to CJ Dropshipping and pay any open CJ orders.' },
+    { label: '🔄 Sync CJ Order Tracking', prompt: 'Tina, sync my CJ Dropshipping orders and tell me if any Present orders have new tracking numbers.' },
+    { label: '➕ Add Custom Product', prompt: 'Tina, add a new product called "Rosewater Luminous Mist" priced at $48 with tags "skincare, hydration, mist" and a short description.' },
+    { label: '✨ Curate for Member', prompt: 'Tina, recommend the best hydrating product from our inventory to our newest member with a warm personal note from me.' },
+    { label: '📅 Schedule Consultation', prompt: 'Tina, schedule a 1-on-1 consultation with our newest member for tomorrow at 2:00 PM CT with notes "Seasonal Skincare Check-In".' },
+    { label: '🔔 Send Consultation Reminder', prompt: 'Tina, send an immediate consultation reminder email for my next upcoming appointment.' }
   ];
 
   const scrollToBottom = () => {
@@ -11765,7 +12683,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
     if (!token) return;
     setIsLoadingMemory(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/odie/memory`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/memory`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -11773,7 +12691,9 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         if (Array.isArray(data.memories)) {
           setMemories(data.memories);
         }
-        if (Array.isArray(data.history) && data.history.length > 0) {
+        if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
+      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
+      if (Array.isArray(data.history) && data.history.length > 0) {
           const restored = data.history.map(h => ({
             role: h.role === 'user' ? 'user' : 'model',
             text: h.text,
@@ -11801,7 +12721,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/api/admin/odie/memory`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/memory`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -11817,8 +12737,10 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         if (Array.isArray(data.memories)) setMemories(data.memories);
-        setMemoryForm({ key: '', category: 'preference', content: '', pinned: true });
-        setMemoryBanner({ type: 'success', text: data.message || 'Saved to Odie Memory Bank! 🧠✧' });
+        setMemoryForm({ key: '', category: 'preference', content: '', pinned: true }if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
+      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
+      );
+        setMemoryBanner({ type: 'success', text: data.message || 'Saved to Tina Memory Bank! 🧠✧' });
         setTimeout(() => setMemoryBanner({ type: '', text: '' }), 4000);
       } else {
         setMemoryBanner({ type: 'error', text: data.error || 'Failed to save memory.' });
@@ -11832,7 +12754,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   const handleDeleteMemory = async (memoryId) => {
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/odie/memory/${memoryId}`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/memory/${memoryId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -11846,10 +12768,10 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   };
 
   const handleClearChatHistory = async () => {
-    if (!window.confirm("Clear Odie's conversation log? (Odie's long-term Memory Bank facts will remain safely stored.)")) return;
+    if (!window.confirm("Clear Tina's conversation log? (Tina's long-term Memory Bank facts will remain safely stored.)")) return;
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/odie/history`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/history`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -11857,7 +12779,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         setMessages([defaultGreeting]);
         setMemoryBanner({
           type: 'success',
-          text: "Cleared Odie's chat log while keeping your long-term Memory Bank intact ✧"
+          text: "Cleared Tina's chat log while keeping your long-term Memory Bank intact ✧"
         });
         setTimeout(() => setMemoryBanner({ type: '', text: '' }), 4000);
       }
@@ -11884,7 +12806,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/api/admin/ai-chat`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -11898,11 +12820,13 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         if (Array.isArray(data.memories)) {
           setMemories(data.memories);
         }
-        setMessages(prev => [
+        if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
+      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
+      setMessages(prev => [
           ...prev,
           {
             role: 'model',
-            text: data.response || "I'm right here, Susan ✧ How may Odie help?",
+            text: data.response || "I'm right here, Susan ✧ How may Tina help?",
             actionsTaken: data.actionsTaken || []
           }
         ]);
@@ -11937,14 +12861,14 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       } else {
         setMessages(prev => [
           ...prev,
-          { role: 'model', text: '⚠️ Odie Connection failed: ' + (data.error || 'Unknown error'), isError: true }
+          { role: 'model', text: '⚠️ Tina Connection failed: ' + (data.error || 'Unknown error'), isError: true }
         ]);
       }
     } catch (err) {
       console.error(err);
       setMessages(prev => [
         ...prev,
-        { role: 'model', text: '⚠️ Network error communicating with Odie.', isError: true }
+        { role: 'model', text: '⚠️ Network error communicating with Tina.', isError: true }
       ]);
     }
     setIsTyping(false);
@@ -11979,13 +12903,13 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       {/* Odie Header Bar */}
       <div style={{ padding: '18px 22px', borderBottom: '1px solid #E8C5C8', backgroundColor: '#FFFFFF', borderRadius: '15px 15px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#FFF0F2', border: '1.5px solid #B38B8F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.7rem' }}>
-            🐾
+          <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg, #FFF0F2 0%, #F2D4D7 100%)', border: '1.5px solid #B38B8F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem' }}>
+            ✨
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.9rem', color: '#5C5454', margin: 0 }}>
-                Odie — Susan's Executive Boutique AI
+                Tina — Susan's Ultimate Executive AI
               </h2>
               <span style={{ backgroundColor: '#F6FBF7', color: '#2E7D32', border: '1px solid #A5D6A7', borderRadius: '12px', padding: '2px 10px', fontSize: '0.76rem', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
                 🧠 {memories.length} Persistent Memories Active
@@ -12013,8 +12937,131 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
               cursor: 'pointer'
             }}
           >
-            {showMemoryBank ? '✕ Close Memory Bank' : `🧠 Odie Memory Bank (${memories.length})`}
+            {showMemoryBank ? '✕ Close Memory Bank' : `🧠 Tina Memory Bank (${memories.length})`}
           </button>
+          <button
+            type="button"
+            onClick={() => setShowAssetVault((prev) => !prev)}
+            style={{
+              backgroundColor: showAssetVault ? '#F2D4D7' : '#FFF9F9',
+              border: '1px solid #B38B8F',
+              color: '#5C5454',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              fontFamily: 'sans-serif',
+              fontSize: '0.82rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            📁 Asset Vault ({tinaAssets.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!showCreativeStudio) fetchTinaCreatives();
+              setShowCreativeStudio((prev) => !prev);
+            }}
+            style={{
+              backgroundColor: showCreativeStudio ? '#F2D4D7' : '#FFF9F9',
+              border: '1px solid #B38B8F',
+              color: '#5C5454',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              fontFamily: 'sans-serif',
+              fontSize: '0.82rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            🎨 Creative Studio ({tinaCreatives.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!showOutreachManager) fetchOutreachCampaigns();
+              setShowOutreachManager((prev) => !prev);
+            }}
+            style={{
+              backgroundColor: showOutreachManager ? '#F2D4D7' : '#FFF9F9',
+              border: '1px solid #B38B8F',
+              color: '#5C5454',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              fontFamily: 'sans-serif',
+              fontSize: '0.82rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            📣 Outreach ({outreachCampaigns.length})
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleConversationMode}
+            style={{
+              background: isConversationMode
+                ? 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)'
+                : '#FFF0F2',
+              border: '1.5px solid #B38B8F',
+              color: isConversationMode ? '#FFFFFF' : '#5C5454',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              fontFamily: 'sans-serif',
+              fontSize: '0.82rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              boxShadow: isConversationMode ? '0 4px 12px rgba(179, 139, 143, 0.4)' : 'none'
+            }}
+          >
+            {isConversationMode ? '⏹️ End Conversation' : '🎙️ Conversation'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (tinaVoiceEnabled) stopTinaSpeaking();
+              setTinaVoiceEnabled((prev) => !prev);
+            }}
+            title="Toggle Tina spoken voice replies"
+            style={{
+              backgroundColor: tinaVoiceEnabled ? '#F6FBF7' : '#FFF9F9',
+              border: tinaVoiceEnabled ? '1px solid #A5D6A7' : '1px solid #E8C5C8',
+              color: tinaVoiceEnabled ? '#2E7D32' : '#8A797A',
+              padding: '8px 12px',
+              borderRadius: '20px',
+              fontFamily: 'sans-serif',
+              fontSize: '0.8rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            {tinaVoiceEnabled ? '🔊 Voice On' : '🔇 Voice Off'}
+          </button>
+          {availableVoices.length > 0 && (
+            <select
+              aria-label="Select Tina Voice"
+              value={selectedVoiceName}
+              onChange={(e) => {
+                setSelectedVoiceName(e.target.value);
+                try { localStorage.setItem('tina_preferred_voice', e.target.value); } catch (err) {}
+              }}
+              style={{
+                backgroundColor: '#FFF9F9',
+                border: '1px solid #E8C5C8',
+                borderRadius: '18px',
+                padding: '7px 10px',
+                fontFamily: 'sans-serif',
+                fontSize: '0.76rem',
+                color: '#5C5454',
+                maxWidth: '155px',
+                cursor: 'pointer'
+              }}
+            >
+              {availableVoices.slice(0, 14).map((v) => (
+                <option key={v.name} value={v.name}>{v.name.replace(/Microsoft |Google /g, '')}</option>
+              ))}
+            </select>
+          )}
 
           <button
             type="button"
@@ -12041,10 +13088,10 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
             <div>
               <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.45rem', color: '#5C5454' }}>
-                🧠 Odie's Long-Term Memory Bank (Stored in MongoDB)
+                🧠 Tina's Long-Term Memory Bank (Stored in MongoDB)
               </strong>
               <p style={{ margin: '2px 0 0 0', fontSize: '0.85rem', color: '#8A797A', fontFamily: 'sans-serif' }}>
-                Odie automatically recalls these facts in every conversation. You can also tell Odie in chat: <em>"Odie, remember that..."</em>
+                Tina automatically recalls these facts in every conversation. You can also tell Tina in chat: <em>"Tina, remember that..."</em>
               </p>
             </div>
             <button
@@ -12073,7 +13120,95 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           )}
 
           {/* Add Manual Memory Form */}
-          <form onSubmit={handleSaveManualMemory} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', backgroundColor: '#FFFFFF', padding: '14px', borderRadius: '12px', border: '1px solid #E8C5C8' }}>
+                {/* Pending Multimodal Attachment Preview Chips */}
+      {(pendingAttachments.length > 0 || uploadNotice) && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '10px', padding: '8px 12px', backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '14px' }}>
+          {pendingAttachments.map((att) => {
+            const isImg = String(att.mimeType || '').startsWith('image/');
+            const src = att.localPreviewUrl || att.url;
+            return (
+              <div key={att.assetId || att._id || att.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', borderRadius: '12px', padding: '4px 9px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454' }}>
+                {isImg && src ? (
+                  <img src={src} alt={att.name} style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }} />
+                ) : (
+                  <span>{String(att.mimeType || '').includes('pdf') ? '📄' : '📊'}</span>
+                )}
+                <span style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: '600' }}>{att.name}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemovePendingAttachment(att.assetId || att._id)}
+                  style={{ background: 'none', border: 'none', color: '#B38B8F', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.85rem', padding: '0 2px' }}
+                >
+                  ✕
+                </button>
+              </div>
+            );
+          })}
+          {uploadNotice && (
+            <span style={{ fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#C62828', fontWeight: '600' }}>{uploadNotice}</span>
+          )}
+        </div>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/*,.pdf,.csv,.txt,.json,.md"
+        onChange={handleTinaFileSelect}
+        style={{ display: 'none' }}
+      />
+      <form onSubmit={handleSaveManualMemory} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', backgroundColor: '#FFFFFF', padding: '14px', borderRadius: '12px', border: '1px solid #E8C5C8' }}>
+        <button
+          type="button"
+          disabled={isUploadingAsset || isThinking}
+          onClick={() => fileInputRef.current && fileInputRef.current.click()}
+          title="Upload pictures, logos, PDFs, or CSV files for Tina"
+          aria-label="Upload pictures or files for Tina"
+          style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '50%',
+            backgroundColor: '#FFF0F2',
+            border: '1.5px solid #B38B8F',
+            color: '#5C5454',
+            fontSize: '1.5rem',
+            fontWeight: 'bold',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            cursor: (isUploadingAsset || isThinking) ? 'wait' : 'pointer',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          {isUploadingAsset ? '⏳' : '+'}
+        </button>
+        <button
+          type="button"
+          disabled={isThinking || isTranscribingAudio}
+          onClick={handleToggleMicButton}
+          title={isMicListening ? "Stop listening" : "Speak to Tina (Voice Input)"}
+          aria-label="Voice input microphone"
+          style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '50%',
+            backgroundColor: isMicListening ? '#C62828' : '#FFF0F2',
+            border: isMicListening ? '2px solid #C62828' : '1.5px solid #B38B8F',
+            color: isMicListening ? '#FFFFFF' : '#5C5454',
+            fontSize: '1.2rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            cursor: (isThinking || isTranscribingAudio) ? 'wait' : 'pointer',
+            boxShadow: isMicListening ? '0 0 0 5px rgba(198, 40, 40, 0.22)' : 'none',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          {isTranscribingAudio ? '⏳' : isMicListening ? '⏹️' : '🎤'}
+        </button>
             <input
               type="text"
               placeholder="Memory Title (e.g. VIP Packaging Rule)"
@@ -12095,7 +13230,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
             <input
               required
               type="text"
-              placeholder="What should Odie permanently remember?"
+              placeholder="What should Tina permanently remember?"
               value={memoryForm.content}
               onChange={(e) => setMemoryForm({ ...memoryForm, content: e.target.value })}
               style={{ flex: '2 1 280px', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '0.88rem' }}
@@ -12105,7 +13240,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
               disabled={isSavingMemory}
               style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '9px 18px', borderRadius: '18px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: isSavingMemory ? 'not-allowed' : 'pointer' }}
             >
-              {isSavingMemory ? 'Saving...' : '+ Save to Odie Memory ✧'}
+              {isSavingMemory ? 'Saving...' : '+ Save to Tina Memory ✧'}
             </button>
           </form>
 
@@ -12166,7 +13301,321 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       </div>
 
       {/* Chat Messages Viewport */}
-      <div style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '15px', maxHeight: showMemoryBank ? '340px' : '500px' }}>
+            {/* 🎙️ Tina Hands-Free Live Conversation Mode Panel */}
+      {(isConversationMode || voiceStatusNotice) && (
+        <div
+          style={{
+            background: isConversationMode ? 'linear-gradient(135deg, #FFF0F2 0%, #FFF9F9 100%)' : '#FFF9F9',
+            border: isConversationMode ? '2px solid #B38B8F' : '1px solid #E8C5C8',
+            borderRadius: '18px',
+            padding: '14px 18px',
+            marginBottom: '12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px'
+          }}
+        >
+          {isConversationMode && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    background: voicePhase === 'listening'
+                      ? 'linear-gradient(135deg, #C62828 0%, #E57373 100%)'
+                      : voicePhase === 'speaking'
+                      ? 'linear-gradient(135deg, #2E7D32 0%, #81C784 100%)'
+                      : 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.3rem',
+                    boxShadow: '0 0 0 6px rgba(179, 139, 143, 0.22)'
+                  }}
+                >
+                  {voicePhase === 'listening' ? '🎤' : voicePhase === 'speaking' ? '🔊' : voicePhase === 'thinking' ? '✨' : '🎙️'}
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.22rem', fontWeight: 'bold', color: '#5C5454' }}>
+                    {isConversationMuted
+                      ? '⏸️ Conversation Paused (Muted)'
+                      : voicePhase === 'listening'
+                      ? '🎤 Listening to Susan... Speak naturally'
+                      : voicePhase === 'transcribing'
+                      ? '📝 Transcribing your voice...'
+                      : voicePhase === 'thinking'
+                      ? '✨ Tina is thinking & checking the sanctuary...'
+                      : voicePhase === 'speaking'
+                      ? '🔊 Tina is speaking...'
+                      : '🎙️ Live Voice Conversation Active'}
+                  </div>
+                  {liveTranscriptPreview && (
+                    <div style={{ fontFamily: 'sans-serif', fontSize: '0.82rem', color: '#8A797A', fontStyle: 'italic' }}>
+                      &ldquo;{liveTranscriptPreview}&rdquo;
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleInterruptAndSpeak}
+                  style={{ backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', color: '#5C5454', padding: '7px 13px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: 'pointer' }}
+                >
+                  {isTinaSpeaking ? '✋ Interrupt & Speak' : '🎤 Tap to Speak'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMuted = !isConversationMuted;
+                    setIsConversationMuted(nextMuted);
+                    conversationMutedRef.current = nextMuted;
+                    if (nextMuted) {
+                      stopAllMicCapture();
+                      stopTinaSpeaking();
+                    } else {
+                      startTinaMicCapture({ forConversation: true });
+                    }
+                  }}
+                  style={{ backgroundColor: isConversationMuted ? '#FFF8E7' : '#FFFFFF', border: '1px solid #E8C5C8', color: '#5C5454', padding: '7px 12px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: 'pointer' }}
+                >
+                  {isConversationMuted ? '🔊 Resume Mic' : '🔇 Mute'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleConversationMode}
+                  style={{ backgroundColor: '#FFF5F5', border: '1px solid #C62828', color: '#C62828', padding: '7px 12px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: 'pointer' }}
+                >
+                  ⏹️ End
+                </button>
+              </div>
+            </div>
+          )}
+          {voiceStatusNotice && (
+            <div style={{ fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#8A5A00', textAlign: 'left' }}>
+              {voiceStatusNotice}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 📣 Tina Cold Email Outreach Manager Drawer */}
+      {showOutreachManager && (
+        <div style={{ backgroundColor: '#FFF9F9', border: '1.5px solid #B38B8F', borderRadius: '16px', padding: '16px 18px', marginBottom: '14px', textAlign: 'left' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+            <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.25rem', color: '#5C5454' }}>
+              📣 Tina&apos;s Cold Email Outreach Manager (Throttled IONOS SMTP + Auto-Stop on Reply)
+            </strong>
+            <button
+              type="button"
+              onClick={fetchOutreachCampaigns}
+              style={{ backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', color: '#5C5454', padding: '5px 12px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', cursor: 'pointer' }}
+            >
+              🔄 Refresh &amp; Check Replies
+            </button>
+          </div>
+
+          {outreachBanner && (
+            <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '8px 12px', marginBottom: '10px', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#5C5454' }}>
+              {outreachBanner}
+            </div>
+          )}
+
+          {outreachCampaigns.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.84rem', color: '#8A797A', fontFamily: 'sans-serif', lineHeight: '1.5' }}>
+              No outreach campaigns yet! Ask Tina: <em>&ldquo;Create a 3-step cold email campaign for local Kansas spas and boutiques&rdquo;</em>, then click <strong>+</strong> to upload a CSV lead list and tell Tina to launch it.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '340px', overflowY: 'auto' }}>
+              {outreachCampaigns.map((camp) => {
+                const busy = outreachActionBusyId === camp._id;
+                const st = camp.stats || {};
+                return (
+                  <div key={camp._id} style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '12px 14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                      <div>
+                        <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '10px', fontSize: '0.68rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginRight: '8px', backgroundColor: camp.status === 'ACTIVE' ? '#F6FBF7' : '#FFF0F2', color: camp.status === 'ACTIVE' ? '#2E7D32' : '#8A797A', border: `1px solid ${camp.status === 'ACTIVE' ? '#A5D6A7' : '#E8C5C8'}` }}>
+                          {camp.status}
+                        </span>
+                        <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.18rem', color: '#5C5454' }}>{camp.name}</strong>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleToggleOutreachStatus(camp)}
+                          style={{ backgroundColor: camp.status === 'ACTIVE' ? '#FFF8E7' : '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '5px 11px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', cursor: busy ? 'wait' : 'pointer' }}
+                        >
+                          {camp.status === 'ACTIVE' ? '⏸ Pause' : '▶ Launch'}
+                        </button>
+                        {camp.status === 'ACTIVE' && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleSendOutreachBatchNow(camp)}
+                            style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', color: '#5C5454', padding: '5px 10px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', cursor: busy ? 'wait' : 'pointer' }}
+                          >
+                            ⚡ Send Batch
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDeleteOutreachCampaign(camp._id)}
+                          style={{ background: 'none', border: 'none', color: '#A89999', cursor: 'pointer', fontSize: '0.88rem' }}
+                          title="Delete campaign"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontFamily: 'sans-serif', fontSize: '0.74rem', color: '#5C5454' }}>
+                      <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 8px' }}>👥 Leads: <strong>{st.totalLeads || 0}</strong></span>
+                      <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 8px' }}>✉️ Sent: <strong>{camp.totalSentCount || 0}</strong></span>
+                      <span style={{ backgroundColor: '#F6FBF7', border: '1px solid #A5D6A7', color: '#2E7D32', borderRadius: '8px', padding: '3px 8px' }}>📩 Replied: <strong>{st.replied || 0}</strong></span>
+                      <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 8px' }}>🚫 Unsub: <strong>{st.unsub || 0}</strong></span>
+                      <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 8px' }}>⏱️ Cap: <strong>{camp.dailySendCap || 30}/day</strong></span>
+                    </div>
+
+                    {Array.isArray(camp.recentReplies) && camp.recentReplies.length > 0 && (
+                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed #E8C5C8', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {camp.recentReplies.map((rep, rIdx) => (
+                          <div key={rIdx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: '#F6FBF7', border: '1px solid #A5D6A7', borderRadius: '8px', padding: '6px 9px', fontFamily: 'sans-serif', fontSize: '0.74rem', color: '#2E7D32' }}>
+                            <span>
+                              <strong>📩 {rep.firstName || rep.email}</strong> ({rep.company || rep.email}): &ldquo;{String(rep.replySnippet || rep.replySubject || '').slice(0, 90)}&rdquo;
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setInput(`Tina, draft a warm personalized reply to ${rep.email} (${rep.firstName || 'prospect'} at ${rep.company || 'their business'}) who replied to our "${camp.name}" outreach campaign.`);
+                                setShowOutreachManager(false);
+                              }}
+                              style={{ backgroundColor: '#FFFFFF', border: '1px solid #2E7D32', color: '#2E7D32', borderRadius: '10px', padding: '3px 8px', fontSize: '0.7rem', fontWeight: 'bold', cursor: 'pointer' }}
+                            >
+                              ✨ Ask Tina to Draft Reply
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 🎨 Tina Ad & Creative Studio Gallery Drawer */}
+      {showCreativeStudio && (
+        <div style={{ backgroundColor: '#FFF9F9', border: '1.5px solid #B38B8F', borderRadius: '16px', padding: '16px 18px', marginBottom: '14px', textAlign: 'left' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+            <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.25rem', color: '#5C5454' }}>
+              🎨 Tina&apos;s Ad &amp; Creative Studio Gallery (Images, Veo Videos &amp; Brand Songs)
+            </strong>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {[['all', 'All'], ['image', '🎨 Images'], ['video', '🎬 Videos'], ['audio', '🎵 Songs']].map(([key, lbl]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setCreativeFilter(key)}
+                  style={{
+                    backgroundColor: creativeFilter === key ? '#B38B8F' : '#FFFFFF',
+                    color: creativeFilter === key ? '#FFFFFF' : '#5C5454',
+                    border: '1px solid #B38B8F',
+                    borderRadius: '14px',
+                    padding: '4px 10px',
+                    fontFamily: 'sans-serif',
+                    fontSize: '0.74rem',
+                    fontWeight: 'bold',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+          {tinaCreatives.filter((c) => creativeFilter === 'all' || c.type === creativeFilter).length === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.84rem', color: '#8A797A', fontFamily: 'sans-serif' }}>
+              No creatives here yet! Ask Tina: <em>&ldquo;Create an Instagram image ad for our Vitamin C serum&rdquo;</em>, <em>&ldquo;Make a 9:16 TikTok video ad&rdquo;</em>, or <em>&ldquo;Write and record a brand jingle for Susan&apos;s Beauty Consulting!&rdquo;</em>
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px', maxHeight: '360px', overflowY: 'auto' }}>
+              {tinaCreatives
+                .filter((c) => creativeFilter === 'all' || c.type === creativeFilter)
+                .map((c, idx) => renderTinaCreativeCard(c, `gallery-${idx}`, true))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 📁 Tina Multimodal Asset Vault Drawer */}
+      {showAssetVault && (
+        <div style={{ backgroundColor: '#FFF9F9', border: '1.5px solid #B38B8F', borderRadius: '16px', padding: '16px 18px', marginBottom: '14px', textAlign: 'left' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+            <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', color: '#5C5454' }}>
+              📁 Tina's Uploaded Asset Vault (Photos, Logos, PDFs &amp; CSVs)
+            </strong>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current && fileInputRef.current.click()}
+              style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '5px 12px', borderRadius: '16px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: 'pointer' }}
+            >
+              + Upload New File
+            </button>
+          </div>
+          {tinaAssets.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.84rem', color: '#8A797A', fontFamily: 'sans-serif' }}>
+              No files uploaded yet. Click the <strong>+</strong> button beside the chat bar to upload product photos, brand logos, competitor screenshots, PDFs, or CSV lead lists.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))', gap: '10px', maxHeight: '210px', overflowY: 'auto' }}>
+              {tinaAssets.map((asset) => {
+                const isImg = String(asset.mimeType || '').startsWith('image/');
+                return (
+                  <div key={asset._id} style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {isImg ? (
+                      <img src={asset.url} alt={asset.name} style={{ width: '38px', height: '38px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0, border: '1px solid #E8C5C8' }} />
+                    ) : (
+                      <div style={{ width: '38px', height: '38px', borderRadius: '8px', backgroundColor: '#FFF0F2', border: '1px solid #E8C5C8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>
+                        {String(asset.mimeType || '').includes('pdf') ? '📄' : '📊'}
+                      </div>
+                    )}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontFamily: 'sans-serif', fontSize: '0.76rem', fontWeight: 'bold', color: '#5C5454', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={asset.name}>
+                        {asset.name}
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleAttachFromVault(asset)}
+                          style={{ backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', color: '#5C5454', borderRadius: '8px', padding: '2px 7px', fontSize: '0.7rem', fontFamily: 'sans-serif', fontWeight: 'bold', cursor: 'pointer' }}
+                        >
+                          + Use
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteVaultAsset(asset._id)}
+                          style={{ background: 'none', border: 'none', color: '#A89999', fontSize: '0.72rem', cursor: 'pointer' }}
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+<div style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '15px', maxHeight: showMemoryBank ? '340px' : '500px' }}>
         {messages.map((msg, idx) => (
           <div key={idx} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
             <div style={{ 
@@ -12183,26 +13632,234 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
             }}>
               {msg.role !== 'user' && (
                 <div style={{ fontSize: '0.76rem', fontWeight: 'bold', color: '#B38B8F', marginBottom: '4px', letterSpacing: '0.4px' }}>
-                  🐾 ODIE • EXECUTIVE ASSISTANT
+                  ✨ TINA • EXECUTIVE ASSISTANT
+                <button
+                  type="button"
+                  onClick={() => (isTinaSpeaking ? stopTinaSpeaking() : speakTinaReply(msg.content))}
+                  title="Listen to Tina read this message aloud"
+                  style={{ marginLeft: '10px', background: 'none', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '1px 7px', fontSize: '0.7rem', color: '#8A797A', cursor: 'pointer', fontFamily: 'sans-serif' }}
+                >
+                  {isTinaSpeaking ? '⏹️ Stop' : '🔊 Listen'}
+                </button>
                 </div>
               )}
               {Array.isArray(msg.actionsTaken) && msg.actionsTaken.length > 0 && (
                 <div style={{ marginBottom: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   {msg.actionsTaken.map((act, i) => (
                     <span key={i} style={{ backgroundColor: '#F6FBF7', color: '#2E7D32', border: '1px solid #A5D6A7', borderRadius: '10px', padding: '2px 8px', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                      ✓ Odie Executed: {act}
+                      ✓ Tina Executed: {act}
                     </span>
                   ))}
                 </div>
               )}
               {msg.text}
+            {Array.isArray(msg.packagingDesigns) && msg.packagingDesigns.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+                {msg.packagingDesigns.map((card, pIdx) => {
+                  const baseKey = card.designId || card.assetId || `${card.productName}-${pIdx}`;
+                  const singleKey = `${baseKey}-single`;
+                  const allKey = `${baseKey}-all`;
+                  const singleRes = boundDesignResultMap[singleKey];
+                  const allRes = boundDesignResultMap[allKey];
+                  return (
+                    <div
+                      key={baseKey}
+                      style={{
+                        backgroundColor: '#FFFDFD',
+                        border: '1.5px solid #B38B8F',
+                        borderRadius: '16px',
+                        padding: '14px 16px',
+                        textAlign: 'left',
+                        boxShadow: '0 6px 18px rgba(179, 139, 143, 0.16)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap', marginBottom: '10px', borderBottom: '1px solid #F2D4D7', paddingBottom: '8px' }}>
+                        <div>
+                          <span style={{ display: 'inline-block', backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '2px 8px', fontSize: '0.68rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginBottom: '4px' }}>
+                            🏷️ CJ CUSTOM PACKAGING &amp; POD LABEL STUDIO
+                          </span>
+                          <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.22rem', fontWeight: 'bold', color: '#5C5454' }}>
+                            {card.layerDisplay} — {card.productName}
+                          </div>
+                        </div>
+                        {card.artworkUrl && (
+                          <a
+                            href={card.artworkUrl}
+                            download
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ backgroundColor: '#FFF9F9', border: '1px solid #B38B8F', color: '#5C5454', padding: '6px 12px', borderRadius: '16px', fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', textDecoration: 'none' }}
+                          >
+                            ⬇ Download Print-Ready PNG for MyCJ
+                          </a>
+                        )}
+                      </div>
+
+                      {card.artworkUrl && (
+                        <div style={{ marginBottom: '10px', textAlign: 'center', backgroundColor: '#FFF9F9', borderRadius: '12px', padding: '10px', border: '1px solid #F2D4D7' }}>
+                          <img
+                            src={card.artworkUrl}
+                            alt={card.layerDisplay}
+                            style={{ maxWidth: '100%', maxHeight: '300px', borderRadius: '10px', objectFit: 'contain' }}
+                          />
+                        </div>
+                      )}
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px', marginBottom: '12px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454' }}>
+                        <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '7px 10px' }}>
+                          <strong style={{ color: '#8A797A', fontSize: '0.68rem', display: 'block' }}>BRAND IMPRINT</strong>
+                          {card.brandText}
+                        </div>
+                        <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '7px 10px' }}>
+                          <strong style={{ color: '#8A797A', fontSize: '0.68rem', display: 'block' }}>PALETTE</strong>
+                          {card.colorPalette}
+                        </div>
+                        <div style={{ backgroundColor: '#F6FBF7', border: '1px solid #A5D6A7', borderRadius: '10px', padding: '7px 10px', color: '#2E7D32' }}>
+                          <strong style={{ fontSize: '0.68rem', display: 'block' }}>CJ POD + 3-LAYER ADD-ON</strong>
+                          +${Number(card.packagingCostUsd ?? 1.95).toFixed(2)}/unit (Profit-Protected)
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {(card.productId || card.productName) && (
+                          <button
+                            type="button"
+                            disabled={bindingDesignKey === singleKey}
+                            onClick={() => handleApplyPackagingDesign(card, 'single')}
+                            style={{ backgroundColor: '#F2D4D7', border: '1.5px solid #B38B8F', color: '#5C5454', padding: '8px 14px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: bindingDesignKey === singleKey ? 'wait' : 'pointer' }}
+                          >
+                            {bindingDesignKey === singleKey ? '⏳ Binding to Product...' : singleRes || '✨ Bind Artwork & POD to This Product'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={bindingDesignKey === allKey}
+                          onClick={() => handleApplyPackagingDesign(card, 'all')}
+                          style={{ backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', color: '#5C5454', padding: '8px 14px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: bindingDesignKey === allKey ? 'wait' : 'pointer' }}
+                        >
+                          {bindingDesignKey === allKey ? '⏳ Applying Across Boutique...' : allRes || '✨ Apply Branding Across Entire Boutique'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {Array.isArray(msg.creatives) && msg.creatives.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+                {msg.creatives.map((cr, crIdx) => renderTinaCreativeCard(cr, `msg-${idx}-${crIdx}`, false))}
+              </div>
+            )}
+            {Array.isArray(msg.priceComparisons) && msg.priceComparisons.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+                {msg.priceComparisons.map((card, cIdx) => {
+                  const appliedVal = card.productId ? appliedPriceMap[card.productId] : null;
+                  const isApplying = card.productId && applyingPriceId === card.productId;
+                  return (
+                    <div
+                      key={card.productId || `${card.productName}-${cIdx}`}
+                      style={{
+                        backgroundColor: '#FFFDFD',
+                        border: '1.5px solid #B38B8F',
+                        borderRadius: '16px',
+                        padding: '14px 16px',
+                        textAlign: 'left',
+                        boxShadow: '0 6px 18px rgba(179, 139, 143, 0.16)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px', marginBottom: '10px', borderBottom: '1px solid #F2D4D7', paddingBottom: '8px' }}>
+                        <div>
+                          <span style={{ display: 'inline-block', backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '2px 8px', fontSize: '0.68rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginBottom: '4px' }}>
+                            🌐 LIVE US INTERNET PRICE COMPARISON
+                          </span>
+                          <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.22rem', fontWeight: 'bold', color: '#5C5454' }}>
+                            {card.productName} {card.sizeNote ? `(${card.sizeNote})` : ''}
+                          </div>
+                        </div>
+                        {card.inBoutique && card.productId && (
+                          <button
+                            type="button"
+                            disabled={Boolean(isApplying) || Boolean(appliedVal)}
+                            onClick={() => handleApplyRecommendedPrice(card)}
+                            style={{
+                              backgroundColor: appliedVal ? '#F6FBF7' : '#F2D4D7',
+                              border: appliedVal ? '1.5px solid #2E7D32' : '1.5px solid #B38B8F',
+                              color: appliedVal ? '#2E7D32' : '#5C5454',
+                              padding: '7px 14px',
+                              borderRadius: '18px',
+                              fontFamily: 'sans-serif',
+                              fontSize: '0.78rem',
+                              fontWeight: 'bold',
+                              cursor: (isApplying || appliedVal) ? 'default' : 'pointer'
+                            }}
+                          >
+                            {appliedVal ? `✓ Applied (${appliedVal.toFixed(2)})` : isApplying ? '⏳ Updating Boutique...' : `✨ Apply Recommended (${Number(card.recommendedRetailUsd || 0).toFixed(2)})`}
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '8px', marginBottom: '10px', fontFamily: 'sans-serif' }}>
+                        {card.inBoutique && (
+                          <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '8px 10px' }}>
+                            <div style={{ fontSize: '0.68rem', color: '#8A797A', fontWeight: 'bold' }}>SUSAN&apos;S CURRENT</div>
+                            <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: '#5C5454' }}>${Number(card.currentRetailUsd || 0).toFixed(2)}</div>
+                            <div style={{ fontSize: '0.7rem', color: '#736A6A' }}>All-In Cost: ${Number(card.allInCostUsd || 0).toFixed(2)} ({card.currentMarginPct}% margin)</div>
+                          </div>
+                        )}
+                        <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '8px 10px' }}>
+                          <div style={{ fontSize: '0.68rem', color: '#8A797A', fontWeight: 'bold' }}>US MARKET RANGE</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: '#5C5454' }}>${Number(card.lowPriceUsd || 0).toFixed(2)} – ${Number(card.highPriceUsd || 0).toFixed(2)}</div>
+                          <div style={{ fontSize: '0.7rem', color: '#736A6A' }}>Median: ${Number(card.medianPriceUsd || 0).toFixed(2)}</div>
+                        </div>
+                        <div style={{ backgroundColor: '#F6FBF7', border: '1px solid #A5D6A7', borderRadius: '10px', padding: '8px 10px' }}>
+                          <div style={{ fontSize: '0.68rem', color: '#2E7D32', fontWeight: 'bold' }}>TINA RECOMMENDED</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: '#2E7D32' }}>${Number(card.recommendedRetailUsd || 0).toFixed(2)}</div>
+                          {card.inBoutique && (
+                            <div style={{ fontSize: '0.7rem', color: '#2E7D32' }}>Net Profit: ${Number(card.projectedProfitUsd || 0).toFixed(2)} ({card.projectedMarginPct}%)</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {Array.isArray(card.competitors) && card.competitors.length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '8px', fontFamily: 'sans-serif', fontSize: '0.78rem' }}>
+                          {card.competitors.map((comp, idx2) => (
+                            <div key={idx2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', padding: '5px 8px', backgroundColor: '#FFFFFF', border: '1px solid #F2D4D7', borderRadius: '8px' }}>
+                              <span style={{ color: '#5C5454', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <strong>{comp.retailer}</strong>: {comp.productName} {comp.sizeNote ? `(${comp.sizeNote})` : ''}
+                              </span>
+                              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                <strong style={{ color: '#B38B8F' }}>${Number(comp.priceUsd || 0).toFixed(2)}</strong>
+                                {comp.url && (
+                                  <a href={comp.url} target="_blank" rel="noopener noreferrer" style={{ color: '#8A797A', fontSize: '0.72rem', textDecoration: 'underline' }}>View ↗</a>
+                                )}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {Array.isArray(card.verifiedSources) && card.verifiedSources.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px', fontFamily: 'sans-serif', fontSize: '0.7rem' }}>
+                          <span style={{ color: '#8A797A', fontWeight: 'bold' }}>Sources:</span>
+                          {card.verifiedSources.map((src, sIdx) => (
+                            <a key={sIdx} href={src.url} target="_blank" rel="noopener noreferrer" style={{ backgroundColor: '#FFF0F2', color: '#5C5454', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '2px 7px', textDecoration: 'none' }}>
+                              🔗 {String(src.title || src.url).slice(0, 32)}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             </div>
           </div>
         ))}
         {isTyping && (
           <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
             <div style={{ padding: '15px', borderRadius: '20px 20px 20px 0', backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', color: '#8A797A', fontStyle: 'italic' }}>
-              🐾 Odie is working on your request, Susan...
+              ✨ Tina is working on your request, Susan...
             </div>
           </div>
         )}
@@ -12212,21 +13869,21 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       <form onSubmit={handleSend} style={{ padding: '18px 20px', backgroundColor: '#FFFFFF', borderTop: '1px solid #E8C5C8', borderRadius: '0 0 15px 15px', display: 'flex', gap: '10px' }}>
         <input 
           type="text" 
-          placeholder="Ask Odie to curate monthly boxes (≤25% cap), enable CJ custom labeling, update shipping rates, or manage products..." 
+          placeholder="Ask Tina anything — curate boxes, manage CJ labeling, compare prices, run diagnostics, or manage the boutique..." 
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={isTyping}
           style={{ flex: 1, padding: '15px', borderRadius: '30px', border: '1px solid #E8C5C8', outline: 'none', fontFamily: 'sans-serif', fontSize: '1rem', backgroundColor: '#FFF9F9' }}
         />
         <button type="submit" disabled={isTyping || !input.trim()} style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', borderRadius: '30px', padding: '0 25px', color: '#5C5454', cursor: (isTyping || !input.trim()) ? 'not-allowed' : 'pointer', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', fontWeight: 'bold', transition: 'all 0.3s ease' }}>
-          Ask Odie ✧
+          Ask Tina ✧
         </button>
       </form>
     </div>
   );
 };
 
-const AdminIonosInbox = ({ onLoadReplyInComposer, onAskOdie, refreshTrigger = 0 }) => {
+const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 }) => {
   const [emails, setEmails] = useState([]);
   const [counts, setCounts] = useState({ total: 0, unread: 0, starred: 0, replied: 0, archived: 0 });
   const [imapTelemetry, setImapTelemetry] = useState({
@@ -12476,7 +14133,7 @@ const AdminIonosInbox = ({ onLoadReplyInComposer, onAskOdie, refreshTrigger = 0 
               onClick={() => onAskOdie('Please sync my incoming IONOS email inbox and summarize my unread messages.')}
               style={{ backgroundColor: '#FFF0F2', color: '#5C5454', border: '1px solid #E8C5C8', borderRadius: '22px', padding: '10px 16px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer' }}
             >
-              🐾 Ask Odie to Read Inbox
+              ✨ Ask Tina to Read Inbox
             </button>
           )}
         </div>
@@ -12752,7 +14409,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
       if (tabParam) return tabParam;
     } catch (e) {}
     const saved = localStorage.getItem('adminActiveTab');
-    if (saved === 'AI') return 'Odie';
+    if (saved === 'AI' || saved === 'Odie') return 'Tina';
     return saved || 'Inbox';
   });
   const [monthlyBoxesRefreshKey, setMonthlyBoxesRefreshKey] = useState(0);
@@ -12765,7 +14422,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
     }
   }, [activeTab]);
 
-  const tabs = ['Orders', 'Inbox', 'Finances', 'Boxes', 'Analytics', 'Outbox', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Video', 'Odie'];
+  const tabs = ['Orders', 'Inbox', 'Finances', 'Boxes', 'Analytics', 'Outbox', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Video', 'Tina'];
   const [pendingOdiePrompt, setPendingOdiePrompt] = useState('');
 
   const [emailForm, setEmailForm] = useState({ to: '', subject: '', body: '', inReplyToId: '' });
@@ -12912,7 +14569,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
               {tab === 'Inventory' && '🛍️ '}
               {tab === 'Tests' && '🧪 '}
               {tab === 'Video' && '🎥 '}
-              {tab === 'Odie' && '🐾 '}
+              {tab === 'Tina' && '✨ '}
               {tab}
             </button>
           ))}
@@ -12947,7 +14604,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
               }}
               onAskOdie={(promptText) => {
                 setPendingOdiePrompt(promptText);
-                setActiveTab('Odie');
+                setActiveTab('Tina');
               }}
             />
 
@@ -13037,7 +14694,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
             onOrdersUpdated={onRefreshAdminData}
             onAskOdie={(promptText) => {
               setPendingOdiePrompt(promptText);
-              setActiveTab('Odie');
+              setActiveTab('Tina');
             }}
           />
         )}
@@ -13053,7 +14710,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
             onOrdersUpdated={onRefreshAdminData}
             onAskOdie={(promptText) => {
               setPendingOdiePrompt(promptText);
-              setActiveTab('Odie');
+              setActiveTab('Tina');
             }}
           />
         )}
@@ -13067,7 +14724,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
             onOpenFinancesTab={() => setActiveTab('Finances')}
             onAskOdie={(promptText) => {
               setPendingOdiePrompt(promptText);
-              setActiveTab('Odie');
+              setActiveTab('Tina');
             }}
           />
         )}
@@ -13078,7 +14735,7 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
             onOpenInventoryTab={() => setActiveTab('Inventory')}
             onAskOdie={(promptText) => {
               setPendingOdiePrompt(promptText);
-              setActiveTab('Odie');
+              setActiveTab('Tina');
             }}
           />
         )}
@@ -13292,14 +14949,14 @@ const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted
             onCatalogUpdated={onCatalogUpdated}
             onAskOdieToTest={(promptText) => {
               setPendingOdiePrompt(promptText);
-              setActiveTab('Odie');
+              setActiveTab('Tina');
             }}
           />
         )}
         {activeTab === 'Video' && (
           <AdminVideoPortal />
         )}
-        {activeTab === 'Odie' && (
+        {activeTab === 'Tina' && (
           <AdminAiAssistant
             onProductDeleted={onProductDeleted}
             pendingPrompt={pendingOdiePrompt}
@@ -14469,7 +16126,7 @@ export function LilyCustomerConcierge({
     { label: '🛍️ Match Products to My Skin', prompt: 'Find and recommend Boutique products that match my Beauty Blueprint and skin concerns.' },
     { label: '📦 Where Is My Package?', prompt: 'Where is my package? Please pull my live CJ Dropshipping tracking status and checkpoints.' },
     { label: '💳 Check Stripe Payment & Credit', prompt: 'Please check my Stripe payment confirmation, membership status, and Store Credit Vault balance.' },
-    { label: '💌 Message Susan & Odie', prompt: 'I would like to send a question to Susan and Odie for personal help.' }
+    { label: '💌 Message Susan & Tina', prompt: 'I would like to send a question to Susan and Tina for personal help.' }
   ];
 
   return (
@@ -14582,7 +16239,7 @@ export function LilyCustomerConcierge({
                 </strong>
               </div>
               <div style={{ fontSize: '0.72rem', color: '#D4AF37', marginTop: '2px' }}>
-                Connected to Your Blueprint • Live CJ Tracking • Stripe • Susan &amp; Odie
+                Connected to Your Blueprint • Live CJ Tracking • Stripe • Susan &amp; Tina
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -14678,7 +16335,7 @@ export function LilyCustomerConcierge({
                   <li>Find <strong>Boutique products</strong> matched to your skin</li>
                   <li>Pull live <strong>CJ Dropshipping tracking</strong> for your order</li>
                   <li>Verify your <strong>Stripe payments &amp; Store Credit Vault</strong></li>
-                  <li>Send a priority note directly to <strong>Susan &amp; Odie</strong></li>
+                  <li>Send a priority note directly to <strong>Susan &amp; Tina</strong></li>
                 </ul>
               </div>
             )}
@@ -14713,7 +16370,7 @@ export function LilyCustomerConcierge({
                   >
                     {!isUser && (
                       <div style={{ fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', color: isSusan ? '#B8860B' : '#B38B8F', marginBottom: '4px' }}>
-                        {isSusan ? '💌 Susan & Odie Direct Reply' : '🌸 Lily Concierge'}
+                        {isSusan ? '💌 Susan & Tina Direct Reply' : '🌸 Lily Concierge'}
                       </div>
                     )}
                     {msg.text}
@@ -19571,7 +21228,7 @@ function App() {
                                     💎 Radiance Elite Exclusive • Multimodal Vision AI
                                   </span>
                                   <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '2rem', color: '#5C5454', margin: '6px 0 0 0' }}>
-                                    Odie AI Visual Skin & Complexion Analysis
+                                    Tina AI Visual Skin & Complexion Analysis
                                   </h3>
                                 </div>
                               </div>
@@ -19588,7 +21245,7 @@ function App() {
 
                             <p style={{ fontFamily: 'sans-serif', fontSize: '0.96rem', color: '#5C5454', lineHeight: '1.65', backgroundColor: '#FFF9F9', padding: '15px 18px', borderRadius: '12px', borderLeft: '4px solid #B38B8F', margin: '0 0 18px 0' }}>
                               {activePhotoAi?.visualComplexionSummary ||
-                                `Odie's visual complexion scan evaluated your uploaded photo alongside your ${quizAnswers.skinType} skin profile and ${quizAnswers.primaryGoal} goal to tailor your daily ritual.`}
+                                `Tina's visual complexion scan evaluated your uploaded photo alongside your ${quizAnswers.skinType} skin profile and ${quizAnswers.primaryGoal} goal to tailor your daily ritual.`}
                             </p>
 
                             {Array.isArray(activePhotoAi?.detectedObservations) && activePhotoAi.detectedObservations.length > 0 && (
@@ -19631,7 +21288,7 @@ function App() {
                                 💎 Radiance Elite Benefit
                               </span>
                               <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.45rem', color: '#5C5454', margin: '6px 0 4px 0' }}>
-                                Unlock Odie AI Skin Photo Analysis & Monthly 1-on-1 Consultations
+                                Unlock Tina AI Skin Photo Analysis & Monthly 1-on-1 Consultations
                               </h4>
                               <p style={{ margin: 0, fontSize: '0.86rem', color: '#736A6A', fontFamily: 'sans-serif' }}>
                                 As a Luminary Circle member, you receive quarterly consultations (1 every 3 months) and 10% off. Upgrade to Radiance Elite ($119/mo) for monthly consultations, AI photo analysis, and 25% off.
@@ -20885,7 +22542,7 @@ function App() {
                         </h3>
                         <p style={{ margin: '0 0 16px 0', fontSize: '0.88rem', fontFamily: 'sans-serif', color: '#736A6A', lineHeight: '1.5' }}>
                           {effectiveMemberTier === 'radiance'
-                            ? 'Includes Monthly 1-on-1 Consultations (every 30 days), Odie AI Skin Photo Analysis on your Blueprint Quiz, and 25% off the Boutique.'
+                            ? 'Includes Monthly 1-on-1 Consultations (every 30 days), Tina AI Skin Photo Analysis on your Blueprint Quiz, and 25% off the Boutique.'
                             : effectiveMemberTier === 'luminary'
                             ? 'Includes Quarterly 1-on-1 Consultations (1 every 90 days), full 10-Step Beauty Blueprint Quiz access, and 10% off the Boutique.'
                             : 'Includes Boutique shopping and Account management. Upgrade to unlock the 10-Step Beauty Blueprint Quiz and 1-on-1 Consultations with Susan.'}
@@ -21870,7 +23527,7 @@ function App() {
                   Upload a Skin Photo for Odie AI Visual Analysis
                 </h3>
                 <p style={{ fontFamily: 'sans-serif', fontSize: '0.85rem', color: '#736A6A', margin: '0 0 14px 0', lineHeight: '1.45' }}>
-                  Upload a clear, natural-light selfie or close-up so Odie's Multimodal Vision AI can analyze your visible skin tone, texture, and hydration balance alongside your quiz answers.
+                  Upload a clear, natural-light selfie or close-up so Tina's Multimodal Vision AI can analyze your visible skin tone, texture, and hydration balance alongside your quiz answers.
                 </p>
 
                 {quizPhotoDataUrl ? (
@@ -21888,7 +23545,7 @@ function App() {
                       }}
                     />
                     <span style={{ fontSize: '0.8rem', color: '#2E7D32', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
-                      ✓ Photo Ready for Odie AI Vision Analysis
+                      ✓ Photo Ready for Tina AI Vision Analysis
                     </span>
                     <button
                       type="button"
@@ -21957,13 +23614,13 @@ function App() {
                   🔒 Radiance Elite Exclusive
                 </span>
                 <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', color: '#5C5454', margin: '8px 0 10px 0' }}>
-                  Want to upload a photo with your quiz for <strong>Odie AI Visual Skin Analysis</strong>?
+                  Want to upload a photo with your quiz for <strong>Tina AI Visual Skin Analysis</strong>?
                 </p>
                 <button
                   type="button"
                   onClick={() =>
                     openPaywallModal(
-                      'Upgrade to The Radiance Elite ($119/mo) to upload a skin photo with your quiz for Odie Multimodal Vision AI Analysis and unlock Monthly 1-on-1 Consultations!'
+                      'Upgrade to The Radiance Elite ($119/mo) to upload a skin photo with your quiz for Tina Multimodal Vision AI Analysis and unlock Monthly 1-on-1 Consultations!'
                     )
                   }
                   style={{
@@ -21994,7 +23651,7 @@ function App() {
 
         {step === 21 && (
           <div style={{ animation: 'fadeIn 1s ease' }}>
-             <EmpowermentLoader text="Odie, Susan's AI Assistant, is analyzing your profile..."/>
+             <EmpowermentLoader text="Tina, Susan's AI Assistant, is analyzing your profile..."/>
           </div>
         )}
 
