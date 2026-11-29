@@ -11701,7 +11701,7 @@ const runTinaDesignProductLabelAndPackaging = async ({
 
   // Attempt B: Gemini Native Image Generation (also blends uploaded logo/product photos)
   if (!artBuffer) {
-    for (const gModel of ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation']) {
+    for (const gModel of ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image']) {
       try {
         const parts = [{ text: designPrompt }];
         if (refImagePart) parts.push(refImagePart);
@@ -12057,7 +12057,7 @@ const runTinaGenerateAdImage = async ({ prompt = '', title = '', productName = '
 
   // Attempt B: Gemini Native Image Generation (also supports reference product photo / logo)
   if (!imageBuffer) {
-    const geminiImageModels = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+    const geminiImageModels = ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image'];
     for (const gModel of geminiImageModels) {
       try {
         const parts = [{ text: fullImagePrompt }];
@@ -12985,9 +12985,10 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
     const contents = [];
     if (Array.isArray(sourceHistory)) {
       for (const msg of sourceHistory) {
-        if (!msg || !msg.text || String(msg.text).startsWith('⚠️')) continue;
+        const rawHistText = msg ? (msg.text ?? msg.content ?? '') : '';
+        if (!msg || !rawHistText || String(rawHistText).startsWith('⚠️')) continue;
         const role = msg.role === 'user' ? 'user' : 'model';
-        const text = String(msg.text).trim();
+        const text = String(rawHistText).trim();
         if (!text) continue;
         if (contents.length === 0 && role === 'model') continue;
         if (contents.length > 0 && contents[contents.length - 1].role === role) {
@@ -12998,11 +12999,14 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
       }
     }
 
-    const cleanMessage = String(message).trim();
+    const cleanMessage = effectiveUserMessage;
     if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
-      contents[contents.length - 1].parts[0].text += `\n\n${cleanMessage}`;
+      contents[contents.length - 1].parts[0].text += `\n\n${cleanMessage}${resolvedAttachments.textContextBlock}`;
+      if (resolvedAttachments.geminiParts.length > 0) {
+        contents[contents.length - 1].parts.push(...resolvedAttachments.geminiParts);
+      }
     } else {
-      contents.push({ role: 'user', parts: [{ text: `${effectiveUserMessage}${resolvedAttachments.textContextBlock}` }, ...resolvedAttachments.geminiParts ] });
+      contents.push({ role: 'user', parts: [{ text: `${cleanMessage}${resolvedAttachments.textContextBlock}` }, ...resolvedAttachments.geminiParts] });
     }
 
     // Persist Susan's incoming message to OdieChatHistory
@@ -13652,9 +13656,14 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
     if (response.functionCalls && response.functionCalls.length > 0) {
       const summaries = [];
       const payload = { actionsTaken: [], assistantName: 'Tina' };
+      const actionsExecuted = [];
+      const tinaCreatives = [];
+      const tinaPackagingDesigns = [];
+      const tinaPriceComparisons = [];
 
       for (const call of response.functionCalls) {
         const args = call.args || {};
+        let toolResult = '';
 
         if (call.name === 'addProduct') {
           const cleanTitle = String(args.title || '').trim() || 'Susan Bespoke Essential';
@@ -14620,6 +14629,22 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
             summaries.push(`⚠️ Tina could not reply to Lily ticket: ${repErr.message}`);
           }
         }
+        if (toolResult) {
+          summaries.push(toolResult);
+        }
+      }
+
+      if (actionsExecuted.length > 0) {
+        payload.actionsTaken.push(...actionsExecuted);
+      }
+      if (tinaCreatives.length > 0) {
+        payload.creatives = tinaCreatives;
+      }
+      if (tinaPackagingDesigns.length > 0) {
+        payload.packagingDesigns = tinaPackagingDesigns;
+      }
+      if (tinaPriceComparisons.length > 0) {
+        payload.priceComparisons = tinaPriceComparisons;
       }
 
       const finalActionReply = summaries.join('\n\n') || '✧ Tina completed your request, Susan.';
@@ -14634,6 +14659,8 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
 
       return res.status(200).json({
         response: finalActionReply,
+        reply: finalActionReply,
+        actionsExecuted: payload.actionsTaken,
         memories: latestMemories,
         ...payload
       });
@@ -14655,6 +14682,9 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
     res.status(200).json({
       assistantName: 'Tina',
       response: replyText,
+      reply: replyText,
+      actionsTaken: [],
+      actionsExecuted: [],
       memories: latestMemories
     });
 
@@ -25721,7 +25751,25 @@ global.__sbcResolvedBuildDir = resolvedFrontendBuildDir;
 
 if (resolvedFrontendBuildDir) {
   console.log(`✧ Serving compiled React frontend directly from: ${resolvedFrontendBuildDir}`);
-  app.use(express.static(resolvedFrontendBuildDir, { index: false, maxAge: '1h' }));
+  app.use(
+    express.static(resolvedFrontendBuildDir, {
+      index: false,
+      maxAge: '1h',
+      setHeaders: (res, filePath) => {
+        const lower = String(filePath || '').toLowerCase();
+        if (lower.endsWith('sw.js') || lower.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          res.setHeader('Pragma', 'no-cache');
+          res.setHeader('Expires', '0');
+          if (lower.endsWith('sw.js')) {
+            res.setHeader('Service-Worker-Allowed', '/');
+          }
+        } else if (lower.includes('/static/') || lower.includes('\\static\\')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      }
+    })
+  );
 } else {
   console.log('ℹ️ No local React build folder detected yet (API-only mode active until client/build or build is compiled).');
 }
@@ -25736,7 +25784,20 @@ for (const pubDir of [path.join(__dirname, 'public'), path.join(__dirname, 'clie
         if (p === '/sitemap.xml' || p === '/robots.txt' || p === '/llms.txt' || p === '/llms-full.txt') {
           return next();
         }
-        return express.static(pubDir, { index: false })(req, res, next);
+        return express.static(pubDir, {
+          index: false,
+          setHeaders: (resObj, filePath) => {
+            const lower = String(filePath || '').toLowerCase();
+            if (lower.endsWith('sw.js') || lower.endsWith('index.html')) {
+              resObj.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+              resObj.setHeader('Pragma', 'no-cache');
+              resObj.setHeader('Expires', '0');
+              if (lower.endsWith('sw.js')) {
+                resObj.setHeader('Service-Worker-Allowed', '/');
+              }
+            }
+          }
+        })(req, res, next);
       });
     }
   } catch (e) {}
@@ -25779,6 +25840,11 @@ app.get(
   /^(?!\/api(?:\/|$)|\/webhook(?:\/|$)|\/healthz(?:\/|$)|\/privacy-policy(?:\/|$)|\/terms-of-service(?:\/|$)|\/sitemap\.xml(?:\/|$)|\/robots\.txt(?:\/|$)|\/llms\.txt(?:\/|$)|\/llms-full\.txt(?:\/|$)).*/,
   async (req, res, next) => {
     if (req.method !== 'GET') return next();
+
+    // Prevent stale cached index.html after deployments (eliminates chunk-mismatch & old-bundle crashes)
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     const cleanPath = String(req.path || '').toLowerCase();
     if (

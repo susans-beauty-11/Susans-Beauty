@@ -11802,6 +11802,26 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   };
 
   const [messages, setMessages] = useState([defaultGreeting]);
+  const [isTyping, setIsTyping] = useState(false);
+  const messagesEndRef = React.useRef(null);
+  const normalizeTinaMessage = (raw = {}) => {
+    const rawRole = String(raw.role || 'model').toLowerCase();
+    const role = rawRole === 'user' ? 'user' : 'model';
+    const text = String(raw.text ?? raw.content ?? '');
+    const actionsTaken = Array.isArray(raw.actionsTaken)
+      ? raw.actionsTaken
+      : (Array.isArray(raw.actionsExecuted) ? raw.actionsExecuted : []);
+    return {
+      role,
+      text,
+      actionsTaken,
+      creatives: Array.isArray(raw.creatives) ? raw.creatives : [],
+      packagingDesigns: Array.isArray(raw.packagingDesigns) ? raw.packagingDesigns : [],
+      priceComparisons: Array.isArray(raw.priceComparisons) ? raw.priceComparisons : [],
+      attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
+      isError: Boolean(raw.isError)
+    };
+  };
   const [memories, setMemories] = useState([]);
   const [showMemoryBank, setShowMemoryBank] = useState(false);
   const [isLoadingMemory, setIsLoadingMemory] = useState(false);
@@ -12226,6 +12246,10 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
 
   const speechRecRef = React.useRef(null);
   const mediaRecorderRef = React.useRef(null);
+  const mediaStreamRef = React.useRef(null);
+  const conversationTimerRef = React.useRef(null);
+  const silenceRetryCountRef = React.useRef(0);
+  const MAX_CONVERSATION_SILENCE_RETRIES = 3;
   const audioChunksRef = React.useRef([]);
   const conversationModeRef = React.useRef(false);
   const conversationMutedRef = React.useRef(false);
@@ -12237,39 +12261,73 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   useEffect(() => { conversationMutedRef.current = isConversationMuted; }, [isConversationMuted]);
   useEffect(() => { voiceEnabledRef.current = tinaVoiceEnabled; }, [tinaVoiceEnabled]);
 
-  // Load available SpeechSynthesis voices & auto-pick a warm natural female English voice
+  // Load available SpeechSynthesis voices safely & guarantee full mic/audio cleanup on unmount
   useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const canSpeak = typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function';
     const loadVoices = () => {
-      const all = window.speechSynthesis.getVoices() || [];
-      const english = all.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
-      const list = english.length > 0 ? english : all;
-      setAvailableVoices(list);
-      if (!selectedVoiceName && list.length > 0) {
-        const preferredOrder = [
-          /google us english/i,
-          /microsoft (aria|jenny|ava|emma|sonia|zira)/i,
-          /samantha|allison|victoria|karen|moira|tessa/i,
-          /natural|neural|female/i
-        ];
-        let chosen = null;
-        for (const rx of preferredOrder) {
-          chosen = list.find((v) => rx.test(v.name));
-          if (chosen) break;
+      if (!canSpeak) return;
+      try {
+        const rawVoices = window.speechSynthesis.getVoices();
+        const all = Array.isArray(rawVoices)
+          ? rawVoices.filter((v) => v && typeof v.name === 'string' && v.name.trim())
+          : [];
+        const english = all.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
+        const list = english.length > 0 ? english : all;
+        setAvailableVoices(list);
+        if (!selectedVoiceName && list.length > 0) {
+          const preferredOrder = [
+            /google us english/i,
+            /microsoft (aria|jenny|ava|emma|sonia|zira)/i,
+            /samantha|allison|victoria|karen|moira|tessa/i,
+            /natural|neural|female/i
+          ];
+          let chosen = null;
+          for (const rx of preferredOrder) {
+            chosen = list.find((v) => rx.test(String(v.name || '')));
+            if (chosen) break;
+          }
+          if (!chosen) chosen = list[0];
+          if (chosen?.name) setSelectedVoiceName(chosen.name);
         }
-        if (!chosen) chosen = list[0];
-        if (chosen?.name) setSelectedVoiceName(chosen.name);
+      } catch (voiceErr) {
+        // Mobile in-app WebViews may expose a partial speechSynthesis stub; degrade silently
       }
     };
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+    if (canSpeak) {
+      loadVoices();
+      try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+    }
     return () => {
-      try {
-        window.speechSynthesis.onvoiceschanged = null;
-        window.speechSynthesis.cancel();
-      } catch (e) {}
+      conversationModeRef.current = false;
+      if (conversationTimerRef.current) {
+        clearTimeout(conversationTimerRef.current);
+        conversationTimerRef.current = null;
+      }
+      if (canSpeak) {
+        try {
+          window.speechSynthesis.onvoiceschanged = null;
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
       if (speechRecRef.current) {
-        try { speechRecRef.current.abort(); } catch (e) {}
+        try {
+          speechRecRef.current.onend = null;
+          speechRecRef.current.onerror = null;
+          speechRecRef.current.abort();
+        } catch (e) {}
+        speechRecRef.current = null;
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.onstop = null;
+          mediaRecorderRef.current.stop();
+        } catch (e) {}
+      }
+      if (mediaStreamRef.current) {
+        try {
+          mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+        } catch (e) {}
+        mediaStreamRef.current = null;
       }
     };
     // eslint-disable-next-line
@@ -12300,14 +12358,21 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       if (onFinishedCallback) onFinishedCallback();
       return;
     }
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (
+      typeof window === 'undefined' ||
+      !window.speechSynthesis ||
+      typeof window.speechSynthesis.speak !== 'function' ||
+      typeof window.SpeechSynthesisUtterance !== 'function'
+    ) {
       if (onFinishedCallback) onFinishedCallback();
       return;
     }
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(spokenText);
-      const chosenVoice = (availableVoices || []).find((v) => v.name === selectedVoiceName);
+      if (typeof window.speechSynthesis.cancel === 'function') {
+        window.speechSynthesis.cancel();
+      }
+      const utter = new window.SpeechSynthesisUtterance(spokenText);
+      const chosenVoice = (availableVoices || []).find((v) => v && v.name === selectedVoiceName);
       if (chosenVoice) utter.voice = chosenVoice;
       utter.rate = 1.02;
       utter.pitch = 1.03;
@@ -12341,19 +12406,34 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
     if (!voiceEnabledRef.current || conversationModeRef.current) return;
     if (Date.now() - lastConversationSentRef.current < 2500) return;
     const lastMsg = Array.isArray(messages) && messages.length > 0 ? messages[messages.length - 1] : null;
-    if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content) {
-      speakTinaReply(lastMsg.content);
+    const spokenBody = lastMsg ? String(lastMsg.text ?? lastMsg.content ?? '').trim() : '';
+    if (lastMsg && lastMsg.role !== 'user' && !lastMsg.isError && spokenBody) {
+      speakTinaReply(spokenBody);
     }
     // eslint-disable-next-line
   }, [isTyping, messages]);
 
   const stopAllMicCapture = () => {
+    if (conversationTimerRef.current) {
+      clearTimeout(conversationTimerRef.current);
+      conversationTimerRef.current = null;
+    }
     if (speechRecRef.current) {
-      try { speechRecRef.current.onend = null; speechRecRef.current.stop(); } catch (e) {}
+      try {
+        speechRecRef.current.onend = null;
+        speechRecRef.current.onerror = null;
+        speechRecRef.current.abort ? speechRecRef.current.abort() : speechRecRef.current.stop();
+      } catch (e) {}
       speechRecRef.current = null;
     }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try { mediaRecorderRef.current.stop(); } catch (e) {}
+    }
+    if (mediaStreamRef.current) {
+      try {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      } catch (e) {}
+      mediaStreamRef.current = null;
     }
     setIsMicListening(false);
     setLiveTranscriptPreview('');
@@ -12372,9 +12452,18 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
     lastConversationSentRef.current = Date.now();
     setVoicePhase('thinking');
     setIsTyping(true);
-    const userBubble = { role: 'user', content: cleanPrompt };
-    const nextHistory = [...messages, userBubble];
-    setMessages(nextHistory);
+    const activeAttachments = Array.isArray(pendingAttachments) ? [...pendingAttachments] : [];
+    const userBubble = normalizeTinaMessage({ role: 'user', text: cleanPrompt, attachments: activeAttachments });
+    const historyPayload = messages
+      .slice(1)
+      .filter((m) => m && !m.isError && String(m.text ?? m.content ?? '').trim() && !String(m.text ?? m.content ?? '').startsWith('⚠️'))
+      .slice(-16)
+      .map((m) => ({ role: m.role === 'user' ? 'user' : 'model', text: String(m.text ?? m.content ?? '') }));
+    setMessages((prev) => [...prev, userBubble]);
+    if (activeAttachments.length > 0) {
+      setPendingAttachments([]);
+      setUploadNotice('');
+    }
 
     try {
       const token = localStorage.getItem('token');
@@ -12386,32 +12475,44 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         },
         body: JSON.stringify({
           message: cleanPrompt,
-          history: nextHistory.slice(-16).map((m) => ({ role: m.role, content: m.content }))
+          attachments: activeAttachments.map(({ assetId, _id, name, mimeType, url, sizeBytes }) => ({
+            assetId: assetId || _id,
+            name,
+            mimeType,
+            url,
+            sizeBytes
+          })),
+          history: historyPayload
         })
       });
       const data = await res.json().catch(() => ({}));
       const replyText = res.ok
-        ? (data.reply || "I'm right here, Susan ✧ How may Tina help?")
+        ? (data.response || data.reply || "I'm right here, Susan ✧ How may Tina help?")
         : `⚠️ Tina voice connection notice: ${data.error || 'Please try again.'}`;
+      const mergedActions = Array.isArray(data.actionsTaken) && data.actionsTaken.length > 0
+        ? data.actionsTaken
+        : (Array.isArray(data.actionsExecuted) ? data.actionsExecuted : []);
 
       setMessages((prev) => [
         ...prev,
-        {
-          role: 'assistant',
-          content: replyText,
-          actionsExecuted: Array.isArray(data.actionsExecuted) ? data.actionsExecuted : [],
+        normalizeTinaMessage({
+          role: 'model',
+          text: replyText,
+          actionsTaken: mergedActions,
           priceComparisons: Array.isArray(data.priceComparisons) ? data.priceComparisons : [],
           creatives: Array.isArray(data.creatives) ? data.creatives : [],
-          packagingDesigns: Array.isArray(data.packagingDesigns) ? data.packagingDesigns : []
-        }
+          packagingDesigns: Array.isArray(data.packagingDesigns) ? data.packagingDesigns : [],
+          isError: !res.ok
+        })
       ]);
       if (Array.isArray(data.creatives) && data.creatives.length > 0) fetchTinaCreatives();
-      if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) fetchOutreachCampaigns();
+      if (mergedActions.some((a) => /outreach/i.test(String(a)))) fetchOutreachCampaigns();
       if (Array.isArray(data.memories) && typeof setMemories === 'function') {
         setMemories(data.memories);
       }
-      if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
-      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
+      if (res.ok && onExecutiveAction && mergedActions.length > 0) {
+        onExecutiveAction(data);
+      }
       setIsTyping(false);
 
       if (voiceEnabledRef.current || conversationModeRef.current) {
@@ -12434,16 +12535,72 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
     }
   };
 
+  // Schedules next Conversation Mode turn with a strict consecutive silence retry cap
+  const scheduleConversationRetry = (delayMs = 600) => {
+    if (!conversationModeRef.current || conversationMutedRef.current) {
+      setVoicePhase('idle');
+      return;
+    }
+    silenceRetryCountRef.current += 1;
+    if (silenceRetryCountRef.current > MAX_CONVERSATION_SILENCE_RETRIES) {
+      conversationMutedRef.current = true;
+      setIsConversationMuted(true);
+      setVoicePhase('idle');
+      setVoiceStatusNotice('🎙️ Conversation paused after silence. Tap "Interrupt & Speak" or Unmute when ready.');
+      return;
+    }
+    if (conversationTimerRef.current) {
+      clearTimeout(conversationTimerRef.current);
+    }
+    conversationTimerRef.current = setTimeout(() => {
+      conversationTimerRef.current = null;
+      if (conversationModeRef.current && !conversationMutedRef.current) {
+        startTinaMicCapture({ forConversation: true });
+      }
+    }, delayMs);
+  };
+
   // Universal MediaRecorder -> Gemini /api/admin/tina/transcribe fallback for browsers without Web Speech API
   const startGeminiAudioRecorderFallback = async ({ forConversation = false } = {}) => {
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setVoiceStatusNotice('⚠️ Microphone access is not available in this browser.');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      setVoiceStatusNotice('⚠️ Microphone access is not available in this browser. Open the site in Chrome or Safari to use voice.');
+      if (forConversation) {
+        conversationModeRef.current = false;
+        setIsConversationMode(false);
+      }
+      setVoicePhase('idle');
+      return;
+    }
+    if (typeof window === 'undefined' || typeof window.MediaRecorder === 'undefined') {
+      setVoiceStatusNotice('⚠️ Voice recording is not supported in this in-app browser. Open susansbeautyconsulting.com in Chrome or Safari to speak with Tina.');
+      if (forConversation) {
+        conversationModeRef.current = false;
+        setIsConversationMode(false);
+      }
+      setVoicePhase('idle');
       return;
     }
     try {
+      stopAllMicCapture();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-      const recorder = new MediaRecorder(stream, { mimeType });
+      mediaStreamRef.current = stream;
+
+      const candidateTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg'];
+      let chosenMime = '';
+      if (typeof window.MediaRecorder.isTypeSupported === 'function') {
+        for (const t of candidateTypes) {
+          try {
+            if (window.MediaRecorder.isTypeSupported(t)) {
+              chosenMime = t;
+              break;
+            }
+          } catch (e) {}
+        }
+      }
+      const recorder = chosenMime
+        ? new window.MediaRecorder(stream, { mimeType: chosenMime })
+        : new window.MediaRecorder(stream);
+      const effectiveMime = chosenMime || recorder.mimeType || 'audio/webm';
       audioChunksRef.current = [];
       mediaRecorderRef.current = recorder;
 
@@ -12451,10 +12608,19 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
       };
 
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+      recorder.onerror = () => {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        if (mediaStreamRef.current === stream) mediaStreamRef.current = null;
         setIsMicListening(false);
-        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        setVoicePhase('idle');
+        setVoiceStatusNotice('⚠️ Could not record audio in this browser. Please type your message or try Chrome/Safari.');
+      };
+
+      recorder.onstop = async () => {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        if (mediaStreamRef.current === stream) mediaStreamRef.current = null;
+        setIsMicListening(false);
+        const blob = new Blob(audioChunksRef.current, { type: effectiveMime });
         if (!blob || blob.size < 400) {
           setVoicePhase('idle');
           return;
@@ -12475,12 +12641,13 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ audioBase64: base64Audio, mimeType })
+            body: JSON.stringify({ audioBase64: base64Audio, mimeType: effectiveMime })
           });
           const data = await res.json().catch(() => ({}));
           const transcript = String(data.transcript || '').trim();
           setIsTranscribingAudio(false);
           if (transcript) {
+            silenceRetryCountRef.current = 0;
             if (forConversation || conversationModeRef.current) {
               sendVoiceTurnToTina(transcript);
             } else {
@@ -12503,7 +12670,16 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       setVoicePhase('listening');
       setVoiceStatusNotice('🎤 Recording with Gemini Audio... Click the Mic again when finished speaking.');
     } catch (err) {
-      setVoiceStatusNotice('⚠️ Microphone permission was denied. Please allow mic access in your browser.');
+      if (mediaStreamRef.current) {
+        try { mediaStreamRef.current.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        mediaStreamRef.current = null;
+      }
+      if (forConversation) {
+        conversationModeRef.current = false;
+        setIsConversationMode(false);
+      }
+      setVoicePhase('idle');
+      setVoiceStatusNotice('⚠️ Microphone permission was denied or unavailable. Please allow mic access in your browser.');
     }
   };
 
@@ -12527,6 +12703,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       speechRecRef.current = recognition;
 
       let finalTranscript = '';
+      let handledTerminalError = false;
       recognition.onstart = () => {
         setIsMicListening(true);
         setVoicePhase('listening');
@@ -12543,17 +12720,18 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       };
       recognition.onerror = (event) => {
         setIsMicListening(false);
-        if (event.error === 'not-allowed') {
-          setVoiceStatusNotice('⚠️ Microphone permission denied. Please allow mic access in your browser bar.');
+        const errCode = String(event?.error || '');
+        if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture') {
+          handledTerminalError = true;
+          setVoiceStatusNotice('⚠️ Microphone access was blocked or unavailable. Please allow mic access in your browser settings.');
+          conversationModeRef.current = false;
           setIsConversationMode(false);
           setVoicePhase('idle');
-        } else if (event.error === 'no-speech' && conversationModeRef.current && !conversationMutedRef.current) {
-          setTimeout(() => {
-            if (conversationModeRef.current && !conversationMutedRef.current) {
-              startTinaMicCapture({ forConversation: true });
-            }
-          }, 500);
+        } else if (errCode === 'no-speech' && conversationModeRef.current && !conversationMutedRef.current) {
+          handledTerminalError = true;
+          scheduleConversationRetry(550);
         } else {
+          handledTerminalError = true;
           setVoicePhase('idle');
         }
       };
@@ -12562,19 +12740,16 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         const spoken = finalTranscript.trim();
         setLiveTranscriptPreview('');
         if (spoken) {
+          silenceRetryCountRef.current = 0;
           if (forConversation || conversationModeRef.current) {
             sendVoiceTurnToTina(spoken);
           } else {
             setInput((prev) => (prev ? `${prev} ${spoken}` : spoken));
             setVoicePhase('idle');
           }
-        } else if (conversationModeRef.current && !conversationMutedRef.current) {
-          setTimeout(() => {
-            if (conversationModeRef.current && !conversationMutedRef.current) {
-              startTinaMicCapture({ forConversation: true });
-            }
-          }, 600);
-        } else {
+        } else if (!handledTerminalError && conversationModeRef.current && !conversationMutedRef.current) {
+          scheduleConversationRetry(600);
+        } else if (!handledTerminalError) {
           setVoicePhase('idle');
         }
       };
@@ -12587,19 +12762,21 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   const handleToggleMicButton = () => {
     if (isMicListening) {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        mediaRecorderRef.current.stop();
+        try { mediaRecorderRef.current.stop(); } catch (e) {}
       } else if (speechRecRef.current) {
         try { speechRecRef.current.stop(); } catch (e) {}
       }
       setIsMicListening(false);
       return;
     }
+    silenceRetryCountRef.current = 0;
     startTinaMicCapture({ forConversation: false });
   };
 
   const handleToggleConversationMode = () => {
     if (isConversationMode) {
       conversationModeRef.current = false;
+      silenceRetryCountRef.current = 0;
       setIsConversationMode(false);
       setIsConversationMuted(false);
       stopAllMicCapture();
@@ -12608,6 +12785,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       setVoiceStatusNotice('');
       return;
     }
+    silenceRetryCountRef.current = 0;
     setTinaVoiceEnabled(true);
     voiceEnabledRef.current = true;
     setIsConversationMuted(false);
@@ -12618,6 +12796,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   };
 
   const handleInterruptAndSpeak = () => {
+    silenceRetryCountRef.current = 0;
     stopTinaSpeaking();
     setIsConversationMuted(false);
     conversationMutedRef.current = false;
@@ -12734,8 +12913,6 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       console.error('Failed to delete Tina asset:', err);
     }
   };
-  const [isTyping, setIsTyping] = useState(false);
-  const messagesEndRef = React.useRef(null);
 
   const quickActions = [
     { label: '🎁 Curate Monthly Boxes (≤25% Cap)', prompt: 'Tina, curate profit-protected monthly membership boxes for all paid members under the strict 25% cost cap and summarize each box cost and net profit.' },
@@ -12873,19 +13050,28 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
 
   const dispatchPromptToOdie = async (promptText) => {
     const trimmedInput = String(promptText || '').trim();
-    if (!trimmedInput || isTyping) return;
+    const activeAttachments = Array.isArray(pendingAttachments) ? [...pendingAttachments] : [];
+    if ((!trimmedInput && activeAttachments.length === 0) || isTyping) return;
 
-    const userMessage = { role: 'user', text: trimmedInput };
+    const effectivePrompt = trimmedInput || 'Please inspect the attached file(s) and tell me how we can use them.';
+    const userMessage = normalizeTinaMessage({ role: 'user', text: effectivePrompt, attachments: activeAttachments });
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput('');
+    if (activeAttachments.length > 0) {
+      setPendingAttachments([]);
+      setUploadNotice('');
+    }
     setIsTyping(true);
 
     // Exclude the initial greeting and any prior error bubbles from multi-turn history
     const history = messages
       .slice(1)
-      .filter(msg => !msg.isError && msg.text && !String(msg.text).startsWith('⚠️'))
-      .map(({ role, text }) => ({ role, text }));
+      .filter(msg => msg && !msg.isError && String(msg.text ?? msg.content ?? '').trim() && !String(msg.text ?? msg.content ?? '').startsWith('⚠️'))
+      .map((msg) => ({
+        role: msg.role === 'user' ? 'user' : 'model',
+        text: String(msg.text ?? msg.content ?? '')
+      }));
 
     try {
       const token = localStorage.getItem('token');
@@ -12895,7 +13081,17 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ message: trimmedInput, history })
+        body: JSON.stringify({
+          message: effectivePrompt,
+          attachments: activeAttachments.map(({ assetId, _id, name, mimeType, url, sizeBytes }) => ({
+            assetId: assetId || _id,
+            name,
+            mimeType,
+            url,
+            sizeBytes
+          })),
+          history
+        })
       });
 
       const data = await res.json().catch(() => ({}));
@@ -12903,15 +13099,21 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         if (Array.isArray(data.memories)) {
           setMemories(data.memories);
         }
-        if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
-      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
-      setMessages(prev => [
+        const mergedActions = Array.isArray(data.actionsTaken) && data.actionsTaken.length > 0
+          ? data.actionsTaken
+          : (Array.isArray(data.actionsExecuted) ? data.actionsExecuted : []);
+        if (mergedActions.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
+        if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
+        setMessages(prev => [
           ...prev,
-          {
+          normalizeTinaMessage({
             role: 'model',
-            text: data.response || "I'm right here, Susan ✧ How may Tina help?",
-            actionsTaken: data.actionsTaken || []
-          }
+            text: data.response || data.reply || "I'm right here, Susan ✧ How may Tina help?",
+            actionsTaken: mergedActions,
+            creatives: Array.isArray(data.creatives) ? data.creatives : [],
+            packagingDesigns: Array.isArray(data.packagingDesigns) ? data.packagingDesigns : [],
+            priceComparisons: Array.isArray(data.priceComparisons) ? data.priceComparisons : []
+          })
         ]);
         if (data.deletedProductId && onProductDeleted) {
           onProductDeleted(data.deletedProductId);
@@ -13140,9 +13342,14 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
                 cursor: 'pointer'
               }}
             >
-              {availableVoices.slice(0, 14).map((v) => (
-                <option key={v.name} value={v.name}>{v.name.replace(/Microsoft |Google /g, '')}</option>
-              ))}
+              {availableVoices.slice(0, 14).map((v, vIdx) => {
+                const safeVoiceName = String(v?.name || 'System Voice');
+                return (
+                  <option key={`${safeVoiceName}-${vIdx}`} value={safeVoiceName}>
+                    {safeVoiceName.replace(/Microsoft |Google /g, '')}
+                  </option>
+                );
+              })}
             </select>
           )}
 
@@ -13203,95 +13410,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           )}
 
           {/* Add Manual Memory Form */}
-                {/* Pending Multimodal Attachment Preview Chips */}
-      {(pendingAttachments.length > 0 || uploadNotice) && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '10px', padding: '8px 12px', backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '14px' }}>
-          {pendingAttachments.map((att) => {
-            const isImg = String(att.mimeType || '').startsWith('image/');
-            const src = att.localPreviewUrl || att.url;
-            return (
-              <div key={att.assetId || att._id || att.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', borderRadius: '12px', padding: '4px 9px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454' }}>
-                {isImg && src ? (
-                  <img src={src} alt={att.name} style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }} />
-                ) : (
-                  <span>{String(att.mimeType || '').includes('pdf') ? '📄' : '📊'}</span>
-                )}
-                <span style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: '600' }}>{att.name}</span>
-                <button
-                  type="button"
-                  onClick={() => handleRemovePendingAttachment(att.assetId || att._id)}
-                  style={{ background: 'none', border: 'none', color: '#B38B8F', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.85rem', padding: '0 2px' }}
-                >
-                  ✕
-                </button>
-              </div>
-            );
-          })}
-          {uploadNotice && (
-            <span style={{ fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#C62828', fontWeight: '600' }}>{uploadNotice}</span>
-          )}
-        </div>
-      )}
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        accept="image/*,.pdf,.csv,.txt,.json,.md"
-        onChange={handleTinaFileSelect}
-        style={{ display: 'none' }}
-      />
-      <form onSubmit={handleSaveManualMemory} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', backgroundColor: '#FFFFFF', padding: '14px', borderRadius: '12px', border: '1px solid #E8C5C8' }}>
-        <button
-          type="button"
-          disabled={isUploadingAsset || isTyping}
-          onClick={() => fileInputRef.current && fileInputRef.current.click()}
-          title="Upload pictures, logos, PDFs, or CSV files for Tina"
-          aria-label="Upload pictures or files for Tina"
-          style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            backgroundColor: '#FFF0F2',
-            border: '1.5px solid #B38B8F',
-            color: '#5C5454',
-            fontSize: '1.5rem',
-            fontWeight: 'bold',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            cursor: (isUploadingAsset || isTyping) ? 'wait' : 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          {isUploadingAsset ? '⏳' : '+'}
-        </button>
-        <button
-          type="button"
-          disabled={isTyping || isTranscribingAudio}
-          onClick={handleToggleMicButton}
-          title={isMicListening ? "Stop listening" : "Speak to Tina (Voice Input)"}
-          aria-label="Voice input microphone"
-          style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            backgroundColor: isMicListening ? '#C62828' : '#FFF0F2',
-            border: isMicListening ? '2px solid #C62828' : '1.5px solid #B38B8F',
-            color: isMicListening ? '#FFFFFF' : '#5C5454',
-            fontSize: '1.2rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            cursor: (isTyping || isTranscribingAudio) ? 'wait' : 'pointer',
-            boxShadow: isMicListening ? '0 0 0 5px rgba(198, 40, 40, 0.22)' : 'none',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          {isTranscribingAudio ? '⏳' : isMicListening ? '⏹️' : '🎤'}
-        </button>
+          <form onSubmit={handleSaveManualMemory} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', backgroundColor: '#FFFFFF', padding: '14px', borderRadius: '12px', border: '1px solid #E8C5C8' }}>
             <input
               type="text"
               placeholder="Memory Title (e.g. VIP Packaging Rule)"
@@ -13718,12 +13837,21 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
                   ✨ TINA • EXECUTIVE ASSISTANT
                 <button
                   type="button"
-                  onClick={() => (isTinaSpeaking ? stopTinaSpeaking() : speakTinaReply(msg.content))}
+                  onClick={() => (isTinaSpeaking ? stopTinaSpeaking() : speakTinaReply(msg.text || msg.content || ''))}
                   title="Listen to Tina read this message aloud"
                   style={{ marginLeft: '10px', background: 'none', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '1px 7px', fontSize: '0.7rem', color: '#8A797A', cursor: 'pointer', fontFamily: 'sans-serif' }}
                 >
                   {isTinaSpeaking ? '⏹️ Stop' : '🔊 Listen'}
                 </button>
+                </div>
+              )}
+              {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                <div style={{ marginBottom: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {msg.attachments.map((att, aIdx) => (
+                    <span key={att.assetId || att._id || aIdx} style={{ backgroundColor: 'rgba(255,255,255,0.22)', border: '1px solid rgba(255,255,255,0.55)', borderRadius: '10px', padding: '2px 8px', fontSize: '0.74rem', fontWeight: '600' }}>
+                      📎 {att.name || 'Attachment'}
+                    </span>
+                  ))}
                 </div>
               )}
               {Array.isArray(msg.actionsTaken) && msg.actionsTaken.length > 0 && (
@@ -13735,7 +13863,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
                   ))}
                 </div>
               )}
-              {msg.text}
+              {msg.text || msg.content}
             {Array.isArray(msg.packagingDesigns) && msg.packagingDesigns.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
                 {msg.packagingDesigns.map((card, pIdx) => {
@@ -13949,19 +14077,123 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSend} style={{ padding: '18px 20px', backgroundColor: '#FFFFFF', borderTop: '1px solid #E8C5C8', borderRadius: '0 0 15px 15px', display: 'flex', gap: '10px' }}>
-        <input 
-          type="text" 
-          placeholder="Ask Tina anything — curate boxes, manage CJ labeling, compare prices, run diagnostics, or manage the boutique..." 
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          disabled={isTyping}
-          style={{ flex: 1, padding: '15px', borderRadius: '30px', border: '1px solid #E8C5C8', outline: 'none', fontFamily: 'sans-serif', fontSize: '1rem', backgroundColor: '#FFF9F9' }}
+      {/* Unified Bottom Chat Composer with Multimodal Upload & Voice Controls */}
+      <div style={{ padding: '14px 18px 18px', backgroundColor: '#FFFFFF', borderTop: '1px solid #E8C5C8', borderRadius: '0 0 15px 15px' }}>
+        {(pendingAttachments.length > 0 || uploadNotice) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '10px', padding: '8px 12px', backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '14px' }}>
+            {pendingAttachments.map((att) => {
+              const isImg = String(att.mimeType || '').startsWith('image/');
+              const src = att.localPreviewUrl || att.url;
+              return (
+                <div key={att.assetId || att._id || att.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', borderRadius: '12px', padding: '4px 9px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454' }}>
+                  {isImg && src ? (
+                    <img src={src} alt={att.name} style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }} />
+                  ) : (
+                    <span>{String(att.mimeType || '').includes('pdf') ? '📄' : '📊'}</span>
+                  )}
+                  <span style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: '600' }}>{att.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePendingAttachment(att.assetId || att._id)}
+                    style={{ background: 'none', border: 'none', color: '#B38B8F', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.85rem', padding: '0 2px' }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              );
+            })}
+            {uploadNotice && (
+              <span style={{ fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#C62828', fontWeight: '600' }}>{uploadNotice}</span>
+            )}
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept="image/*,.pdf,.csv,.txt,.json,.md"
+          onChange={handleTinaFileSelect}
+          style={{ display: 'none' }}
         />
-        <button type="submit" disabled={isTyping || !input.trim()} style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', borderRadius: '30px', padding: '0 25px', color: '#5C5454', cursor: (isTyping || !input.trim()) ? 'not-allowed' : 'pointer', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', fontWeight: 'bold', transition: 'all 0.3s ease' }}>
-          Ask Tina ✧
-        </button>
-      </form>
+        <form onSubmit={handleSend} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            disabled={isUploadingAsset || isTyping}
+            onClick={() => fileInputRef.current && fileInputRef.current.click()}
+            title="Upload pictures, logos, PDFs, or CSV files for Tina"
+            aria-label="Upload pictures or files for Tina"
+            style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '50%',
+              backgroundColor: '#FFF0F2',
+              border: '1.5px solid #B38B8F',
+              color: '#5C5454',
+              fontSize: '1.5rem',
+              fontWeight: 'bold',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              cursor: (isUploadingAsset || isTyping) ? 'wait' : 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            {isUploadingAsset ? '⏳' : '+'}
+          </button>
+          <button
+            type="button"
+            disabled={isTyping || isTranscribingAudio}
+            onClick={handleToggleMicButton}
+            title={isMicListening ? 'Stop listening' : 'Speak to Tina (Voice Input)'}
+            aria-label="Voice input microphone"
+            style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '50%',
+              backgroundColor: isMicListening ? '#C62828' : '#FFF0F2',
+              border: isMicListening ? '2px solid #C62828' : '1.5px solid #B38B8F',
+              color: isMicListening ? '#FFFFFF' : '#5C5454',
+              fontSize: '1.2rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              cursor: (isTyping || isTranscribingAudio) ? 'wait' : 'pointer',
+              boxShadow: isMicListening ? '0 0 0 5px rgba(198, 40, 40, 0.22)' : 'none',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            {isTranscribingAudio ? '⏳' : isMicListening ? '⏹️' : '🎤'}
+          </button>
+          <input
+            type="text"
+            placeholder="Ask Tina anything — curate boxes, manage CJ labeling, compare prices, run diagnostics, or manage the boutique..."
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            disabled={isTyping}
+            style={{ flex: '1 1 220px', padding: '14px 16px', borderRadius: '30px', border: '1px solid #E8C5C8', outline: 'none', fontFamily: 'sans-serif', fontSize: '1rem', backgroundColor: '#FFF9F9' }}
+          />
+          <button
+            type="submit"
+            disabled={isTyping || (!input.trim() && pendingAttachments.length === 0)}
+            style={{
+              backgroundColor: '#F2D4D7',
+              border: '1px solid #B38B8F',
+              borderRadius: '30px',
+              padding: '12px 24px',
+              color: '#5C5454',
+              cursor: (isTyping || (!input.trim() && pendingAttachments.length === 0)) ? 'not-allowed' : 'pointer',
+              fontFamily: "'Cormorant Garamond', serif",
+              fontSize: '1.2rem',
+              fontWeight: 'bold',
+              transition: 'all 0.3s ease'
+            }}
+          >
+            Ask Tina ✧
+          </button>
+        </form>
+      </div>
     </div>
   );
 };
@@ -14480,6 +14712,126 @@ const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 
     </div>
   );
 };
+
+class TinaErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      hasError: false,
+      errorMessage: '',
+      componentStack: '',
+      showDetails: false,
+      copied: false,
+      remountKey: 0
+    };
+    this.handleReloadTina = this.handleReloadTina.bind(this);
+    this.handleCopyDetails = this.handleCopyDetails.bind(this);
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Unexpected error while loading Tina.'
+    };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('Tina Scoped Error Boundary caught error:', error, info);
+    this.setState({
+      componentStack: String(info?.componentStack || '').trim().split('\n').slice(0, 8).join('\n')
+    });
+  }
+
+  handleReloadTina() {
+    try {
+      localStorage.removeItem('tina_preferred_voice');
+    } catch (e) {}
+    this.setState((prev) => ({
+      hasError: false,
+      errorMessage: '',
+      componentStack: '',
+      showDetails: false,
+      copied: false,
+      remountKey: prev.remountKey + 1
+    }));
+  }
+
+  handleCopyDetails() {
+    const summary = [
+      'Component: Tina Executive AI (Admin Dashboard)',
+      `Error: ${this.state.errorMessage || 'Unknown error'}`,
+      this.state.componentStack ? `Stack:\n${this.state.componentStack}` : '',
+      `Browser: ${typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown'}`,
+      `Time: ${new Date().toISOString()}`
+    ].filter(Boolean).join('\n');
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(summary);
+      }
+      this.setState({ copied: true });
+      setTimeout(() => this.setState({ copied: false }), 2500);
+    } catch (e) {}
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ backgroundColor: '#FFFFFF', border: '1.5px solid #E8C5C8', borderRadius: '18px', padding: '32px 24px', textAlign: 'center', maxWidth: '640px', margin: '24px auto', boxShadow: '0 10px 28px rgba(179,139,143,0.16)' }}>
+          <div style={{ fontSize: '2rem', marginBottom: '8px' }}>✨</div>
+          <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.9rem', color: '#B38B8F', margin: '0 0 10px 0' }}>
+            Tina Needed a Quick Refresh ✧
+          </h3>
+          <p style={{ fontFamily: 'sans-serif', fontSize: '0.92rem', color: '#5C5454', lineHeight: '1.55', marginBottom: '20px' }}>
+            The rest of your Admin Dashboard is completely safe and unaffected. Reload Tina below or return to your Admin Inbox.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+            <button
+              type="button"
+              onClick={this.handleReloadTina}
+              style={{ backgroundColor: '#2C1E18', color: '#FFFFFF', border: '1px solid #D4AF37', borderRadius: '24px', padding: '11px 22px', fontFamily: 'sans-serif', fontSize: '0.88rem', fontWeight: 'bold', cursor: 'pointer' }}
+            >
+              🔄 Reload Tina
+            </button>
+            {typeof this.props.onExitTina === 'function' && (
+              <button
+                type="button"
+                onClick={this.props.onExitTina}
+                style={{ backgroundColor: '#FFF0F2', color: '#5C5454', border: '1px solid #B38B8F', borderRadius: '24px', padding: '11px 22px', fontFamily: 'sans-serif', fontSize: '0.88rem', fontWeight: 'bold', cursor: 'pointer' }}
+              >
+                ← Return to Admin Inbox
+              </button>
+            )}
+          </div>
+          <div style={{ marginTop: '8px' }}>
+            <button
+              type="button"
+              onClick={() => this.setState((prev) => ({ showDetails: !prev.showDetails }))}
+              style={{ background: 'none', border: 'none', color: '#8A797A', fontFamily: 'sans-serif', fontSize: '0.8rem', cursor: 'pointer', textDecoration: 'underline' }}
+            >
+              {this.state.showDetails ? 'Hide Technical Details ▴' : 'Show Technical Details ▾'}
+            </button>
+            {this.state.showDetails && (
+              <div style={{ marginTop: '12px', textAlign: 'left', backgroundColor: '#FAF6F3', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '12px', fontFamily: 'monospace', fontSize: '0.76rem', color: '#5C5454', overflowX: 'auto' }}>
+                <div style={{ fontWeight: 'bold', color: '#C62828', marginBottom: '6px' }}>{this.state.errorMessage}</div>
+                {this.state.componentStack && (
+                  <pre style={{ margin: '0 0 10px 0', whiteSpace: 'pre-wrap', fontSize: '0.72rem', color: '#736A6A' }}>{this.state.componentStack}</pre>
+                )}
+                <button
+                  type="button"
+                  onClick={this.handleCopyDetails}
+                  style={{ backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', borderRadius: '14px', padding: '5px 12px', fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', color: '#5C5454', cursor: 'pointer' }}
+                >
+                  {this.state.copied ? '✓ Copied Error Details' : '📋 Copy Error Details'}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return <React.Fragment key={this.state.remountKey}>{this.props.children}</React.Fragment>;
+  }
+}
 
 const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onProductDeleted, onCatalogUpdated, onRefreshAdminData }) => {
   const [activeTab, setActiveTab] = useState(() => {
@@ -15040,6 +15392,7 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
           <AdminVideoPortal />
         )}
         {activeTab === 'Tina' && (
+          <TinaErrorBoundary onExitTina={() => setActiveTab('Inbox')}>
           <AdminAiAssistant
             onProductDeleted={onProductDeleted}
             pendingPrompt={pendingOdiePrompt}
@@ -15092,6 +15445,7 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
               }
             }}
           />
+          </TinaErrorBoundary>
         )}
       </div>
     </div>
@@ -24653,7 +25007,16 @@ function App() {
 class SanctuaryErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = {
+      hasError: false,
+      errorMessage: '',
+      componentStack: '',
+      showDetails: false,
+      copied: false,
+      isResetting: false
+    };
+    this.handleResetSession = this.handleResetSession.bind(this);
+    this.handleCopyDetails = this.handleCopyDetails.bind(this);
   }
 
   static getDerivedStateFromError(error) {
@@ -24662,34 +25025,116 @@ class SanctuaryErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('Sanctuary UI Error Boundary caught error:', error, info);
+    this.setState({
+      componentStack: String(info?.componentStack || '').trim().split('\n').slice(0, 8).join('\n')
+    });
   }
 
-  handleResetSession() {
+  async handleResetSession() {
+    if (this.state.isResetting) return;
+    this.setState({ isResetting: true });
+
     try {
-      localStorage.removeItem('currentStep');
-      localStorage.removeItem('ritualCart');
+      const resetKeys = ['currentStep', 'ritualCart', 'adminActiveTab', 'tina_preferred_voice'];
+      resetKeys.forEach((k) => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+      // Purge any corrupted JSON entries in localStorage while preserving auth token
+      const keysToCheck = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && k !== 'token') keysToCheck.push(k);
+      }
+      keysToCheck.forEach((k) => {
+        try {
+          const val = localStorage.getItem(k);
+          if (typeof val === 'string' && (val.trim().startsWith('{') || val.trim().startsWith('['))) {
+            JSON.parse(val);
+          }
+        } catch (parseErr) {
+          try { localStorage.removeItem(k); } catch (e) {}
+        }
+      });
     } catch (e) {}
-    window.location.href = '/';
+
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window && typeof window.caches.keys === 'function') {
+        const cacheNames = await window.caches.keys();
+        await Promise.all(cacheNames.map((name) => window.caches.delete(name)));
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === 'function') {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((reg) => reg.unregister()));
+      }
+    } catch (e) {}
+
+    window.location.replace(`/?sanctuary_reset=${Date.now()}`);
+  }
+
+  handleCopyDetails() {
+    const summary = [
+      'App: Susan\'s Beauty Consulting',
+      `Path: ${typeof window !== 'undefined' ? window.location.pathname : '/'}`,
+      `Error: ${this.state.errorMessage || 'Unexpected rendering error'}`,
+      this.state.componentStack ? `Stack:\n${this.state.componentStack}` : '',
+      `Browser: ${typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown'}`,
+      `Time: ${new Date().toISOString()}`
+    ].filter(Boolean).join('\n');
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(summary);
+      }
+      this.setState({ copied: true });
+      setTimeout(() => this.setState({ copied: false }), 2500);
+    } catch (e) {}
   }
 
   render() {
     if (this.state.hasError) {
       return (
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF6F3', padding: '24px', textAlign: 'center' }}>
-          <div style={{ maxWidth: '520px', backgroundColor: '#FFFFFF', border: '1.5px solid #D4AF37', borderRadius: '20px', padding: '32px', boxShadow: '0 12px 32px rgba(44,30,24,0.12)' }}>
+          <div style={{ maxWidth: '540px', width: '100%', backgroundColor: '#FFFFFF', border: '1.5px solid #D4AF37', borderRadius: '20px', padding: '32px', boxShadow: '0 12px 32px rgba(44,30,24,0.12)' }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '2rem', color: '#B38B8F', margin: '0 0 10px 0' }}>
               Refreshing Your Sanctuary Session ✧
             </h2>
             <p style={{ fontFamily: 'sans-serif', fontSize: '0.92rem', color: '#5C5454', lineHeight: '1.55', marginBottom: '20px' }}>
-              We detected a cached browser state from a previous update. Click below to refresh your view cleanly.
+              We detected a cached browser state from a previous update. Click below to clear stale caches and refresh your view cleanly.
             </p>
             <button
               type="button"
+              disabled={this.state.isResetting}
               onClick={this.handleResetSession}
-              style={{ backgroundColor: '#2C1E18', color: '#FFFFFF', border: '1px solid #D4AF37', borderRadius: '24px', padding: '12px 26px', fontFamily: 'sans-serif', fontSize: '0.9rem', fontWeight: 'bold', cursor: 'pointer' }}
+              style={{ backgroundColor: '#2C1E18', color: '#FFFFFF', border: '1px solid #D4AF37', borderRadius: '24px', padding: '12px 26px', fontFamily: 'sans-serif', fontSize: '0.9rem', fontWeight: 'bold', cursor: this.state.isResetting ? 'wait' : 'pointer' }}
             >
-              Reset View &amp; Return to Sanctuary →
+              {this.state.isResetting ? 'Clearing Cache & Refreshing...' : 'Reset View & Return to Sanctuary →'}
             </button>
+            <div style={{ marginTop: '18px' }}>
+              <button
+                type="button"
+                onClick={() => this.setState((prev) => ({ showDetails: !prev.showDetails }))}
+                style={{ background: 'none', border: 'none', color: '#8A797A', fontFamily: 'sans-serif', fontSize: '0.8rem', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                {this.state.showDetails ? 'Hide Technical Details ▴' : 'Show Technical Details ▾'}
+              </button>
+              {this.state.showDetails && (
+                <div style={{ marginTop: '12px', textAlign: 'left', backgroundColor: '#FAF6F3', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '12px', fontFamily: 'monospace', fontSize: '0.76rem', color: '#5C5454', overflowX: 'auto' }}>
+                  <div style={{ fontWeight: 'bold', color: '#C62828', marginBottom: '6px' }}>{this.state.errorMessage}</div>
+                  {this.state.componentStack && (
+                    <pre style={{ margin: '0 0 10px 0', whiteSpace: 'pre-wrap', fontSize: '0.72rem', color: '#736A6A' }}>{this.state.componentStack}</pre>
+                  )}
+                  <button
+                    type="button"
+                    onClick={this.handleCopyDetails}
+                    style={{ backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', borderRadius: '14px', padding: '5px 12px', fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', color: '#5C5454', cursor: 'pointer' }}
+                  >
+                    {this.state.copied ? '✓ Copied Error Details' : '📋 Copy Error Details'}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       );
