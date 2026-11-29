@@ -10681,7 +10681,7 @@ app.post('/api/admin/tina/transcribe', authenticateToken, requireAdmin, async (r
     }
 
     const transcribeClient = new GoogleGenAI({ apiKey: geminiApiKey });
-    const modelName = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-2.5-flash';
+    const modelName = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
     const response = await transcribeClient.models.generateContent({
       model: modelName,
       contents: [
@@ -10917,7 +10917,7 @@ app.delete(['/api/admin/tina/history', '/api/admin/odie/history'], authenticateT
 });
 
 // ---------------- ODIE AI ASSISTANT ROUTE (15 EXECUTIVE BOUTIQUE, MEMORY, DIAGNOSTIC & TREASURY TOOLS) ---------------- //
-const GEMINI_MODEL = cleanEnv(process.env.GEMINI_MODEL) || 'gemini-2.5-flash';
+const GEMINI_MODEL = cleanEnv(process.env.GEMINI_MODEL) || 'gemini-3.8-flash';
 
 const getGeminiClient = () => {
   let GoogleGenAI, Type;
@@ -12087,7 +12087,7 @@ const runTinaGenerateAdImage = async ({ prompt = '', title = '', productName = '
   let adCaption = '';
   let hashtags = [];
   try {
-    const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-2.5-flash';
+    const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
     const copyRes = await aiClient.models.generateContent({
       model: copyModel,
       contents: `Write a short, warm, high-converting ${platform} ad caption and 6 beauty hashtags for Susan's Beauty Consulting promoting: "${productName || title || cleanPrompt}". Return JSON only: {"adCaption":"...","hashtags":["#Skincare",...]}`,
@@ -12225,7 +12225,7 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
   let adCaption = '';
   let hashtags = [];
   try {
-    const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-2.5-flash';
+    const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
     const copyRes = await veoClient.models.generateContent({
       model: copyModel,
       contents: `Write a punchy 2-sentence ${platform} video ad caption and 6 beauty hashtags for Susan's Beauty Consulting featuring "${productName || title || cleanPrompt}". Return JSON only: {"adCaption":"...","hashtags":["#Glow",...]}`,
@@ -12301,7 +12301,7 @@ const runTinaGenerateBrandSongOrJingle = async ({ theme = '', title = '', produc
 
   const aiClient = new GoogleGenAI({ apiKey });
   const cleanTheme = String(theme || `Radiant skincare ritual jingle for ${productName || "Susan's Beauty Consulting"}`).trim();
-  const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-2.5-flash';
+  const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
 
   // Step 1: Compose lyrics, hook, tempo, and spoken jingle script
   let songMeta = {
@@ -12564,7 +12564,7 @@ const runTinaInternetPriceComparison = async ({ productId = '', productName = ''
   }
 
   const searchClient = new GoogleGenAI({ apiKey: geminiApiKey });
-  const searchModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-2.5-flash';
+  const searchModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
 
   const researchPrompt = [
     `You are Tina, a senior US luxury beauty pricing analyst for Susan's Beauty Consulting.`,
@@ -25546,7 +25546,7 @@ Include:
 Return ONLY valid HTML body markup (no markdown fences).`;
 
       const aiResp = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.8-flash',
         contents: prompt
       });
       const candidateHtml = (aiResp?.text || '').replace(/```html|```/gi, '').trim();
