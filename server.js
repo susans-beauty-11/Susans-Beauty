@@ -7183,6 +7183,9 @@ Sitemap: ${BASE_SEO_URL}/sitemap.xml
 });
 
 // 4. /sitemap.xml (Phase 5: Cursor-Streamed XML 0.9 Sitemap — 9 Public SEO Routes + Up to 45,000 SKUs)
+const { registerOrganicGrowthEngine } = require("./middleware/organicGrowthEngine");
+registerOrganicGrowthEngine(app, Product);
+
 app.get('/sitemap-legacy.xml', async (req, res) => {
   try {
     const todayIso = new Date().toISOString();
@@ -23001,8 +23004,8 @@ for (const pubDir of [path.join(__dirname, 'public'), path.join(__dirname, 'clie
   } catch (e) {}
 }
 
-const { registerOrganicGrowthEngine } = require("./middleware/organicGrowthEngine");
-registerOrganicGrowthEngine(app, Product);
+
+
 
 // Express 4 & Express 5 compatible SPA catch-all route with /product/:id SSR & real 404s (prevents Google Soft-404/Duplicates)
 app.get(
