@@ -7183,6 +7183,9 @@ Sitemap: ${BASE_SEO_URL}/sitemap.xml
 });
 
 // 4. /sitemap.xml (Phase 5: Cursor-Streamed XML 0.9 Sitemap — 9 Public SEO Routes + Up to 45,000 SKUs)
+
+
+
 const { registerOrganicGrowthEngine } = require("./middleware/organicGrowthEngine");
 registerOrganicGrowthEngine(app, Product);
 
