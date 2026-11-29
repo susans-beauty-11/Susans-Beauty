@@ -12196,7 +12196,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
     String(raw || '')
       .replace(/```[\s\S]*?```/g, ' ')
       .replace(/https?:\/\/\S+/gi, '')
-      .replace(/\*\*([^*]+)\*\*/g, 'const [input, setInput] = useState('');')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/[#*_`~>|]/g, ' ')
       .replace(/[✧✨🧠🐾📁📄📊📎🎤🎙️🔊🔇⏹️✋🗑️⚠️✅🚀🧹🔄🏷️✈️✉️🌸💡🧪]/g, '')
       .replace(/\s+/g, ' ')
@@ -12737,9 +12737,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         if (Array.isArray(data.memories)) setMemories(data.memories);
-        setMemoryForm({ key: '', category: 'preference', content: '', pinned: true }if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
-      if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
-      );
+        setMemoryForm({ key: '', category: 'preference', content: '', pinned: true });
         setMemoryBanner({ type: 'success', text: data.message || 'Saved to Tina Memory Bank! 🧠✧' });
         setTimeout(() => setMemoryBanner({ type: '', text: '' }), 4000);
       } else {
