@@ -125,13 +125,40 @@ jobs:
       - name: Configure Gradle release signing from GitHub Secrets
         run: node scripts/configure_android_signing.js
 
-      - name: Decode signing keystore to temporary runner path
+      - name: Decode & verify signing keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 --decode > "${{ runner.temp }}/release.keystore"
-          ls -lh "${{ runner.temp }}/release.keystore"
+          KS_RAW="${{ runner.temp }}/release-raw.keystore"
+          KS_FINAL="${{ runner.temp }}/release.keystore"
+          KS_PASS="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          K_ALIAS="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          K_PASS="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
 
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 --decode > "$KS_RAW"
+          ls -lh "$KS_RAW"
+
+          if keytool -list -keystore "$KS_RAW" -storepass "$KS_PASS" -alias "$K_ALIAS" > /dev/null 2>&1; then
+            echo "Keystore verified directly with Java keytool."
+            cp "$KS_RAW" "$KS_FINAL"
+          elif openssl pkcs12 -in "$KS_RAW" -passin "pass:${KS_PASS}" -nodes -out "${{ runner.temp }}/bundle.pem" 2>/dev/null; then
+            echo "Converting OpenSSL PKCS12 keystore to native Java-compatible PKCS12..."
+            openssl pkcs12 -export -in "${{ runner.temp }}/bundle.pem" -inkey "${{ runner.temp }}/bundle.pem" \
+              -name "$K_ALIAS" -out "${{ runner.temp }}/compat.p12" -passout "pass:${KS_PASS}" \
+              -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+            keytool -importkeystore -noprompt \
+              -srckeystore "${{ runner.temp }}/compat.p12" -srcstoretype PKCS12 -srcstorepass "$KS_PASS" -srcalias "$K_ALIAS" \
+              -destkeystore "$KS_FINAL" -deststoretype PKCS12 -deststorepass "$KS_PASS" -destalias "$K_ALIAS" -destkeypass "$K_PASS"
+            rm -f "${{ runner.temp }}/bundle.pem" "${{ runner.temp }}/compat.p12"
+            keytool -list -keystore "$KS_FINAL" -storepass "$KS_PASS" -alias "$K_ALIAS" > /dev/null
+            echo "Converted and verified keystore cleanly with Java keytool!"
+          else
+            echo "::error::Could not unlock release.keystore with ANDROID_KEYSTORE_PASSWORD! Please re-check your 4 GitHub Secrets against GITHUB_SECRETS_COPY_PASTE.txt (copy ONLY the value after Secret Value: with no extra text or cut-off characters)."
+            exit 1
+          fi
       - name: Build signed release APK
         working-directory: client/android
         env:
