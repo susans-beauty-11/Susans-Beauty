@@ -2270,16 +2270,71 @@ const formatCustomerProductDescription = (product = {}) => {
   return '';
 };
 
-// Extracts customer-friendly Size (e.g. 50ml, 1.7 fl oz) and Pack Quantity (e.g. 60 pcs, 3-Piece Set)
+// Converts any metric volume/weight/dimension (ml, L, g, kg, mm) to American US units (fl oz, oz, lb, in)
+const convertSizeToUsUnits = (rawSize = '') => {
+  const s = String(rawSize || '').trim();
+  if (!s) return '';
+  const fmt = (n) => n.toFixed(1).replace(/\.0$/, '');
+  // Already US units (e.g. "1.7 fl oz", "2 oz", "1 lb")
+  const usMatch = s.match(/^(\d+(?:\.\d+)?)\s*(fl\.?\s*oz|oz|lbs?)$/i);
+  if (usMatch) {
+    const u = usMatch[2].toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+    return `${fmt(parseFloat(usMatch[1]))} ${u === 'floz' ? 'fl oz' : u.replace(/^lbs$/, 'lb')}`;
+  }
+  // Convert ml / L -> fl oz, g / kg -> oz / lb
+  const mMatch = s.match(/(\d+(?:\.\d+)?)\s*(ml|mL|L|liters?|g|gr|grams?|kg)\b/i);
+  if (mMatch) {
+    const val = parseFloat(mMatch[1]);
+    const unit = mMatch[2].toLowerCase();
+    if (unit === 'ml') {
+      const flOz = val / 29.5735;
+      return `${flOz < 0.1 ? flOz.toFixed(2) : fmt(flOz)} fl oz`;
+    }
+    if (unit === 'l' || unit.startsWith('liter')) {
+      return `${fmt((val * 1000) / 29.5735)} fl oz`;
+    }
+    if (unit === 'kg') {
+      return `${fmt(val * 2.20462)} lb`;
+    }
+    const oz = val / 28.3495;
+    if (oz >= 32) return `${fmt(oz / 16)} lb`;
+    return `${oz < 0.1 ? oz.toFixed(2) : fmt(oz)} oz`;
+  }
+  return s;
+};
+
+const formatGramsToUsWeight = (grams = 0) => {
+  const g = Number(grams);
+  if (!Number.isFinite(g) || g <= 0) return '';
+  const oz = g / 28.3495;
+  const fmt = (n) => n.toFixed(1).replace(/\.0$/, '');
+  if (oz >= 32) return `${fmt(oz / 16)} lb`;
+  return `${oz < 0.1 ? oz.toFixed(2) : fmt(oz)} oz`;
+};
+
+const formatDimensionsToInches = (rawDims = '') => {
+  const d = String(rawDims || '').trim();
+  if (!d) return '';
+  if (d.includes('"') || /\bin\b/i.test(d)) return d;
+  const mmMatch = d.match(/(\d+(?:\.\d+)?)\s*[×x*]\s*(\d+(?:\.\d+)?)\s*[×x*]\s*(\d+(?:\.\d+)?)\s*mm/i);
+  if (mmMatch) {
+    const toIn = (v) => (parseFloat(v) / 25.4).toFixed(1).replace(/\.0$/, '');
+    return `${toIn(mmMatch[1])}" × ${toIn(mmMatch[2])}" × ${toIn(mmMatch[3])}"`;
+  }
+  return d;
+};
+
+// Extracts customer-friendly US Size (e.g. 1.7 fl oz, 3.5 oz) and Pack Quantity (e.g. 60 pcs, 3-Piece Set)
 const extractDisplaySizeAndQty = (product = {}, activeVariant = null) => {
-  const directSize = String(activeVariant?.sizeLabel || product?.sizeSummary || '').trim();
+  const rawDirectSize = String(activeVariant?.sizeLabel || product?.sizeSummary || '').trim();
+  const directSize = rawDirectSize
+    ? rawDirectSize.split('/').map((part) => convertSizeToUsUnits(part.trim())).filter(Boolean).join(' / ')
+    : '';
   const directQty = String(activeVariant?.packQuantity || product?.packQuantitySummary || '').trim();
+  const weightGrams = Number(activeVariant?.weightGrams || product?.estimatedWeightGrams || 0);
+  const weightUsLabel = formatGramsToUsWeight(weightGrams);
   if (directSize && directQty) {
-    return {
-      sizeLabel: directSize,
-      packQuantity: directQty,
-      weightGrams: Number(activeVariant?.weightGrams || product?.estimatedWeightGrams || 0)
-    };
+    return { sizeLabel: directSize, packQuantity: directQty, weightGrams, weightUsLabel };
   }
   const corpus = [
     activeVariant?.variantName || '',
@@ -2287,74 +2342,76 @@ const extractDisplaySizeAndQty = (product = {}, activeVariant = null) => {
     product?.title || '',
     typeof product?.description === 'string' ? product.description.slice(0, 260) : ''
   ].join(' ');
-  const sizeMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|ml|mL|g|gr|grams|mg|oz|kg|L))\b/i);
+  const usMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|oz|lbs?))\b/i);
+  const metricMatch = !usMatch && corpus.match(/\b(\d+(?:\.\d+)?\s*(?:ml|mL|L|liters?|g|gr|grams?|kg))\b/i);
+  const parsedSize = usMatch
+    ? convertSizeToUsUnits(usMatch[1])
+    : metricMatch
+    ? convertSizeToUsUnits(metricMatch[1])
+    : '';
   const qtyMatch =
     corpus.match(/\b(\d+\s*(?:pcs?|pieces?|packs?|count|ct|sheets?|patches?|pairs?|bottles?|jars?|tubes?|sticks?|capsules?|pads?|masks?|sets?))\b/i) ||
     corpus.match(/\b(set\s+of\s+\d+|\d+[-\s]piece(?:\s+set)?)\b/i);
   return {
-    sizeLabel: directSize || (sizeMatch ? sizeMatch[1].replace(/\s+/g, ' ').trim() : ''),
+    sizeLabel: directSize || parsedSize,
     packQuantity: directQty || (qtyMatch ? qtyMatch[1].replace(/\s+/g, ' ').trim() : ''),
-    weightGrams: Number(activeVariant?.weightGrams || product?.estimatedWeightGrams || 0)
+    weightGrams,
+    weightUsLabel
   };
 };
 
 const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasCompletedQuiz, isFavorite = false, onToggleFavorite = null }) => {
-  const [liveProduct, setLiveProduct] = useState(product);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
-  const [quantityToAdd, setQuantityToAdd] = useState(1);
+  const [orderQuantity, setOrderQuantity] = useState(1);
+  const [hydratedProduct, setHydratedProduct] = useState(product);
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
 
-  // Hydrate ALL CJ variants (sizes, shades, pack counts & prices) whenever a product modal opens
   useEffect(() => {
-    if (!product) {
-      setLiveProduct(null);
-      return;
-    }
-    setLiveProduct(product);
+    setHydratedProduct(product);
     setSelectedVariantIdx(0);
-    setQuantityToAdd(1);
-
-    const pid = String(product._id || '').trim();
-    if (!pid || !/^[0-9a-fA-F]{24}$/.test(pid)) return;
+    setOrderQuantity(1);
+    if (!product || !product._id) return undefined;
 
     let cancelled = false;
     setIsLoadingVariants(true);
-    fetch(`${API_BASE_URL}/api/products/${pid}?hydrateVariants=true`)
+    fetch(`${API_BASE_URL}/api/products/${product._id}?hydrateVariants=true`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((hydrated) => {
-        if (!cancelled && hydrated && hydrated._id) {
-          setLiveProduct((prev) => ({ ...(prev || {}), ...hydrated }));
+      .then((fullProd) => {
+        if (!cancelled && fullProd && fullProd._id) {
+          setHydratedProduct((prev) => ({ ...(prev || {}), ...fullProd }));
         }
       })
       .catch(() => {})
       .finally(() => {
         if (!cancelled) setIsLoadingVariants(false);
       });
+
     return () => {
       cancelled = true;
     };
   }, [product]);
 
-  if (!product || !liveProduct) return null;
+  if (!product) return null;
 
-  const title = liveProduct.title || 'Untitled Product';
-  const variantsList = Array.isArray(liveProduct.variants) && liveProduct.variants.length > 0 ? liveProduct.variants : [];
+  const activeProd = hydratedProduct || product;
+  const title = activeProd.title || 'Untitled Product';
+  const variantsList = Array.isArray(activeProd.variants) ? activeProd.variants : [];
   const hasVariants = variantsList.length > 0;
   const safeIdx = selectedVariantIdx < variantsList.length ? selectedVariantIdx : 0;
-  const activeVariant = hasVariants ? variantsList[safeIdx] : liveProduct;
+  const activeVariant = hasVariants ? variantsList[safeIdx] : activeProd;
 
-  const displayImage = activeVariant?.imageUrl || liveProduct.imageUrl;
+  const displayImage = activeVariant?.imageUrl || activeProd.imageUrl;
   const formattedImageUrl = displayImage && displayImage.startsWith('//')
     ? `https:${displayImage}`
     : displayImage;
 
-  const itemPrice = Number(activeVariant?.price || liveProduct.price || 0);
+  const itemPrice = Number(activeVariant?.price || activeProd.price || 0);
   const unformattedInfo = typeof formatCustomerProductDescription === 'function'
-    ? formatCustomerProductDescription(liveProduct)
-    : String(liveProduct.description || '').replace(/<[^>]*>?/gm, '');
-  const shippingTime = liveProduct.rawCjData?.deliveryTime ? `${liveProduct.rawCjData.deliveryTime} hours` : '7-12 Days';
-  const sizeQty = extractDisplaySizeAndQty(liveProduct, activeVariant);
-  const bpMatch = evaluateBlueprintMatch(liveProduct, userBlueprint, hasCompletedQuiz);
+    ? formatCustomerProductDescription(activeProd)
+    : String(activeProd.description || '').replace(/<[^>]*>?/gm, '');
+  const shippingTime = activeProd.rawCjData?.deliveryTime ? `${activeProd.rawCjData.deliveryTime} hours` : '7-12 Days';
+  const sizeQty = extractDisplaySizeAndQty(activeProd, activeVariant);
+  const bpMatch = evaluateBlueprintMatch(activeProd, userBlueprint, hasCompletedQuiz);
 
   return (
     <div style={{
@@ -2365,7 +2422,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
     }} onClick={onClose}>
       <div style={{
         backgroundColor: '#FFF9F9', border: bpMatch.isMatch ? '2px solid #B38B8F' : '1px solid #E8C5C8',
-        borderRadius: '22px', padding: '28px', maxWidth: '580px', width: '100%',
+        borderRadius: '22px', padding: '28px', maxWidth: '600px', width: '100%',
         boxShadow: '0 12px 36px rgba(92, 84, 84, 0.32)', position: 'relative',
         maxHeight: '92vh', overflowY: 'auto', textAlign: 'left', boxSizing: 'border-box'
       }} onClick={(e) => e.stopPropagation()}>
@@ -2380,7 +2437,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
             padding: '5px 12px', borderRadius: '14px', fontSize: '0.78rem',
             fontFamily: "'Cormorant Garamond', serif", fontWeight: 'bold', letterSpacing: '0.5px', zIndex: 3
           }}>
-            {liveProduct.essentialSlotLabel || bpMatch.ritualStep}
+            {activeProd.essentialSlotLabel || bpMatch.ritualStep}
           </span>
           {bpMatch.isMatch && (
             <span style={{
@@ -2396,7 +2453,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
           {formattedImageUrl ? (
             <img src={formattedImageUrl} alt={title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
-            <span style={{ color: '#B38B8F', fontStyle: 'italic' }}>Susan's Select SKU</span>
+            <span style={{ color: '#B38B8F', fontStyle: 'italic' }}>Susan&apos;s Select SKU</span>
           )}
         </div>
 
@@ -2411,7 +2468,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
           </p>
         </div>
 
-        {/* Size, Pack Quantity & Variant Specs Strip */}
+        {/* Size, Pack Quantity & Variant Specs Strip (US Units) */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px', padding: '10px 13px', backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#5C5454' }}>
           {sizeQty.sizeLabel && (
             <span style={{ backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', borderRadius: '10px', padding: '3px 10px', fontWeight: 'bold' }}>
@@ -2423,14 +2480,14 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
               📦 Pack Qty: {sizeQty.packQuantity}
             </span>
           )}
-          {sizeQty.weightGrams > 0 && (
+          {sizeQty.weightUsLabel && (
             <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', color: '#736A6A', borderRadius: '10px', padding: '3px 9px' }}>
-              ⚖️ Net/Ship Weight: {sizeQty.weightGrams}g
+              ⚖️ Weight: {sizeQty.weightUsLabel}
             </span>
           )}
           {activeVariant?.dimensions && (
             <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', color: '#736A6A', borderRadius: '10px', padding: '3px 9px' }}>
-              📐 {activeVariant.dimensions}
+              📐 {formatDimensionsToInches(activeVariant.dimensions)}
             </span>
           )}
           <span style={{ marginLeft: 'auto', color: '#8A797A', fontSize: '0.76rem', fontWeight: 'bold' }}>
@@ -2441,7 +2498,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
         {/* All Variants / Sizes / Shades Visual Selector */}
         {hasVariants && variantsList.length > 1 && (
           <div style={{ marginBottom: '16px', padding: '12px 14px', backgroundColor: '#FFFFFF', borderRadius: '14px', border: '1.5px solid #B38B8F' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
               <label style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', fontWeight: 'bold', color: '#5C5454' }}>
                 Select Size / Variant ({variantsList.length} Options):
               </label>
@@ -2455,6 +2512,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
                 const isSel = idx === safeIdx;
                 const vImg = v.imageUrl && v.imageUrl.startsWith('//') ? `https:${v.imageUrl}` : v.imageUrl;
                 const vLabel = v.variantName && v.variantName !== v.sku ? v.variantName : `Option ${idx + 1}`;
+                const vUsSize = convertSizeToUsUnits(v.sizeLabel || '');
                 return (
                   <button
                     key={v.vid || v.sku || idx}
@@ -2485,9 +2543,9 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
                       <div style={{ fontFamily: 'sans-serif', fontSize: '0.75rem', fontWeight: isSel ? 'bold' : '600', color: '#5C5454', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {vLabel}
                       </div>
-                      {(v.sizeLabel || v.packQuantity) && (
+                      {(vUsSize || v.packQuantity) && (
                         <div style={{ fontFamily: 'sans-serif', fontSize: '0.67rem', color: '#8A797A' }}>
-                          {[v.sizeLabel, v.packQuantity].filter(Boolean).join(' • ')}
+                          {[vUsSize, v.packQuantity].filter(Boolean).join(' • ')}
                         </div>
                       )}
                       <div style={{ fontFamily: 'sans-serif', fontSize: '0.74rem', fontWeight: 'bold', color: '#B38B8F' }}>
@@ -2642,23 +2700,21 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
           </p>
         )}
 
-        {/* Order Quantity Picker + Add to Ritual Button */}
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+        {/* Quantity Selector + Add to Ritual Button */}
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#FFFFFF', border: '1px solid #B38B8F', borderRadius: '25px', padding: '6px 12px' }}>
             <span style={{ fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#8A797A', fontWeight: 'bold' }}>Qty:</span>
             <button
               type="button"
-              onClick={() => setQuantityToAdd((q) => Math.max(1, q - 1))}
+              onClick={() => setOrderQuantity((q) => Math.max(1, q - 1))}
               style={{ background: '#F2D4D7', border: '1px solid #E8C5C8', borderRadius: '50%', width: '26px', height: '26px', cursor: 'pointer', fontWeight: 'bold', color: '#5C5454' }}
             >
               -
             </button>
-            <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', fontWeight: 'bold', color: '#5C5454', minWidth: '18px', textAlign: 'center' }}>
-              {quantityToAdd}
-            </span>
+            <span style={{ fontFamily: 'sans-serif', fontSize: '0.95rem', fontWeight: 'bold', color: '#5C5454', minWidth: '20px', textAlign: 'center' }}>{orderQuantity}</span>
             <button
               type="button"
-              onClick={() => setQuantityToAdd((q) => Math.min(20, q + 1))}
+              onClick={() => setOrderQuantity((q) => Math.min(20, q + 1))}
               style={{ background: '#F2D4D7', border: '1px solid #E8C5C8', borderRadius: '50%', width: '26px', height: '26px', cursor: 'pointer', fontWeight: 'bold', color: '#5C5454' }}
             >
               +
@@ -2666,31 +2722,30 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
           </div>
 
           <button
+            type="button"
             onClick={() => {
               onAddToCart({
-                ...liveProduct,
-                vid: activeVariant?.vid || liveProduct.vid || '',
-                sku: activeVariant?.sku || liveProduct.sku || liveProduct._id,
+                ...activeProd,
+                vid: activeVariant?.vid || activeProd.vid || '',
+                sku: activeVariant?.sku || activeProd.sku || activeProd._id,
                 price: itemPrice,
-                quantity: quantityToAdd,
+                quantity: orderQuantity,
                 selectedVariantName: activeVariant?.variantName,
-                sizeLabel: sizeQty.sizeLabel,
-                packQuantity: sizeQty.packQuantity,
-                imageUrl: activeVariant?.imageUrl || liveProduct.imageUrl,
+                imageUrl: activeVariant?.imageUrl || activeProd.imageUrl,
                 title: title
               });
               onClose();
             }}
             style={{ flex: 1, backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '12px 20px', borderRadius: '25px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.3s ease' }}
           >
-            Add {quantityToAdd > 1 ? `${quantityToAdd} ` : ''}to Ritual ✧ (${(itemPrice * quantityToAdd).toFixed(2)})
+            Add to Ritual ✧ (${(itemPrice * orderQuantity).toFixed(2)})
           </button>
         </div>
 
         {onToggleFavorite && (
           <button
             type="button"
-            onClick={() => onToggleFavorite(liveProduct)}
+            onClick={() => onToggleFavorite(activeProd)}
             style={{
               backgroundColor: isFavorite ? '#FFF0F2' : '#FFFFFF',
               border: isFavorite ? '1.5px solid #B38B8F' : '1px solid #E8C5C8',
@@ -2702,7 +2757,6 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
               fontWeight: 'bold',
               cursor: 'pointer',
               width: '100%',
-              marginTop: '10px',
               transition: 'all 0.25s ease'
             }}
           >

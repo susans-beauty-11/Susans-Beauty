@@ -3987,7 +3987,12 @@ const syncCJCatalog = async (options = {}) => {
           keyActives: blueprintLabels.keyActives,
           sizeSummary: existingProd?.sizeSummary || parsedSyncSizeQty.sizeLabel,
           packQuantitySummary: existingProd?.packQuantitySummary || parsedSyncSizeQty.packQuantity,
-          variants: mappedVariants,
+          sizeSummary: existingProd?.sizeSummary || extractSizeAndQuantityFromText(`${effectiveTitle} ${rawDesc}`).sizeLabel,
+          packQuantitySummary: existingProd?.packQuantitySummary || extractSizeAndQuantityFromText(`${effectiveTitle} ${rawDesc}`).packQuantity,
+          // Preserve already-hydrated multi-variant list when /product/list only returns a single placeholder
+          variants: (Array.isArray(existingProd?.variants) && existingProd.variants.length > 1 && mappedVariants.length <= 1)
+            ? existingProd.variants
+            : mappedVariants,
           rawCjData: { ...item, categoryName: category || item.categoryName }
         };
 
@@ -4718,18 +4723,50 @@ const buildDeterministicCjBeautyCarriers = ({
   });
 };
 
-// ---------------- PRODUCT SIZE, PACK QUANTITY & ALL-VARIANTS HYDRATION ENGINE ---------------- //
+// ---------------- PRODUCT SIZE (US UNITS), PACK QUANTITY & ALL-VARIANTS HYDRATION ENGINE ---------------- //
+const formatMetricToUsUnit = (value, rawUnit = '') => {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  const unit = String(rawUnit || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+  const fmt = (n) => n.toFixed(1).replace(/\.0$/, '');
+  if (unit === 'fl oz' || unit === 'floz') return `${fmt(num)} fl oz`;
+  if (unit === 'oz') return `${fmt(num)} oz`;
+  if (unit === 'lb' || unit === 'lbs') return `${fmt(num)} lb`;
+  if (unit === 'ml') {
+    const flOz = num / 29.5735;
+    return `${flOz < 0.1 ? flOz.toFixed(2) : fmt(flOz)} fl oz`;
+  }
+  if (unit === 'l' || unit === 'liter' || unit === 'liters') {
+    const flOz = (num * 1000) / 29.5735;
+    return `${fmt(flOz)} fl oz`;
+  }
+  if (unit === 'g' || unit === 'gr' || unit === 'gram' || unit === 'grams') {
+    const oz = num / 28.3495;
+    if (oz >= 32) return `${fmt(oz / 16)} lb`;
+    return `${oz < 0.1 ? oz.toFixed(2) : fmt(oz)} oz`;
+  }
+  if (unit === 'kg') {
+    const lb = num * 2.20462;
+    return `${fmt(lb)} lb`;
+  }
+  return '';
+};
+
 const extractSizeAndQuantityFromText = (rawText = '') => {
   const textStr = String(rawText || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
   if (!textStr) return { sizeLabel: '', packQuantity: '' };
 
-  // Match net volume / weight sizes (e.g. 30ml, 50 ml, 1.7 fl oz, 100g, 3.4oz)
-  const sizeMatch = textStr.match(/\b(\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|ml|mL|g|gr|grams|mg|oz|kg|L))\b/i);
-  const sizeLabel = sizeMatch
-    ? sizeMatch[1].replace(/\s+/g, ' ').replace(/\bml\b/i, 'ml').replace(/\bgrams\b/i, 'g').trim()
-    : '';
+  // Prefer existing US units first, otherwise convert metric (ml, L, g, kg) to US fl oz / oz / lb
+  const usMatch = textStr.match(/\b(\d+(?:\.\d+)?)\s*(fl\.?\s*oz|oz|lbs?)\b/i);
+  const metricMatch = !usMatch && textStr.match(/\b(\d+(?:\.\d+)?)\s*(ml|mL|L|liters?|g|gr|grams?|kg)\b/i);
+  let sizeLabel = '';
+  if (usMatch) {
+    sizeLabel = formatMetricToUsUnit(parseFloat(usMatch[1]), usMatch[2]);
+  } else if (metricMatch) {
+    sizeLabel = formatMetricToUsUnit(parseFloat(metricMatch[1]), metricMatch[2]);
+  }
 
-  // Match pack quantities (e.g. 60pcs, 3 pcs, 2 Pack, 5 Sheets, 30 Pairs, Set of 4, 5-Piece)
+  // Match pack quantities (e.g. 60 pcs, 3 pcs, 2 Pack, 5 Sheets, 30 Pairs, Set of 4, 5-Piece)
   const qtyMatch =
     textStr.match(/\b(\d+\s*(?:pcs?|pieces?|packs?|count|ct|sheets?|patches?|pairs?|bottles?|jars?|tubes?|sticks?|capsules?|pads?|masks?|sets?))\b/i) ||
     textStr.match(/\b(set\s+of\s+\d+|\d+[-\s]piece(?:\s+set)?)\b/i);
@@ -4757,7 +4794,7 @@ const computeVariantRetailPrice = (variantWholesaleUsd, productDoc = {}) => {
   return Number(Math.max(formulaPrice, minProfitFloor).toFixed(2));
 };
 
-// Fetches ALL variants (sizes, shades, pack counts, weights & images) from CJ GET /product/query and caches in MongoDB
+// Fetches ALL variants (sizes in US fl oz/oz, shades, pack counts, weights & dimensions in inches) from CJ GET /product/query
 const hydrateProductVariantsFromCj = async (productDoc, { force = false, timeoutMs = 6500 } = {}) => {
   if (!productDoc || !productDoc._id) return productDoc;
 
@@ -4768,7 +4805,6 @@ const hydrateProductVariantsFromCj = async (productDoc, { force = false, timeout
   const hydratedMs = productDoc.variantsHydratedAt ? new Date(productDoc.variantsHydratedAt).getTime() : 0;
   const isFreshlyHydrated = hydratedMs > 0 && (Date.now() - hydratedMs) < 7 * 24 * 60 * 60 * 1000;
 
-  // Return immediately if already hydrated within 7 days and not forced
   if (!force && isFreshlyHydrated && !isSinglePlaceholder) {
     return productDoc;
   }
@@ -4778,14 +4814,12 @@ const hydrateProductVariantsFromCj = async (productDoc, { force = false, timeout
   const pid = String(productDoc.cjPid || productDoc.rawCjData?.pid || '').trim();
   const productSku = String(productDoc.cjSku || productDoc.rawCjData?.productSku || '').trim();
 
-  // Custom non-CJ products: just ensure sizeSummary & packQuantitySummary are populated
   if (!headers || (!pid && !productSku) || /^(CUSTOM-|SBC-)/i.test(pid || productSku)) {
-    const patched = {
+    return {
       ...productDoc,
       sizeSummary: productDoc.sizeSummary || fallbackParsed.sizeLabel,
       packQuantitySummary: productDoc.packQuantitySummary || fallbackParsed.packQuantity
     };
-    return patched;
   }
 
   try {
@@ -4802,7 +4836,6 @@ const hydrateProductVariantsFromCj = async (productDoc, { force = false, timeout
     const rawCjVariants = Array.isArray(detail?.variants) ? detail.variants : [];
 
     if (rawCjVariants.length === 0) {
-      // Mark hydrated so we do not hammer CJ on every modal open for single-SKU items
       await Product.findByIdAndUpdate(productDoc._id, {
         $set: {
           sizeSummary: productDoc.sizeSummary || fallbackParsed.sizeLabel,
@@ -4835,8 +4868,9 @@ const hydrateProductVariantsFromCj = async (productDoc, { force = false, timeout
       const vRetail = computeVariantRetailPrice(vWholesale, productDoc);
       const rawWeight = parseFloat(String(v.variantWeight || detail.productWeight || productDoc.estimatedWeightGrams || 0));
       const weightGrams = Number.isFinite(rawWeight) && rawWeight > 0 ? Math.round(rawWeight) : Number(productDoc.estimatedWeightGrams || 120);
+      const toIn = (mmVal) => (Number(mmVal) / 25.4).toFixed(1).replace(/\.0$/, '');
       const dims = (v.variantLength && v.variantWidth && v.variantHeight)
-        ? `${v.variantLength}×${v.variantWidth}×${v.variantHeight} mm`
+        ? `${toIn(v.variantLength)}" × ${toIn(v.variantWidth)}" × ${toIn(v.variantHeight)}"`
         : '';
 
       return {
