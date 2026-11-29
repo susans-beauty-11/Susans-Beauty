@@ -17577,163 +17577,917 @@ const NewsletterDealsModal = ({ isOpen, onClose, initialEmail = '', initialName 
   );
 };
 
-// $0 Installable PWA Banner — 1-tap install on Android Chrome/Edge + 2-step Home Screen guide on iPhone Safari
-const PwaInstallPromptBanner = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isIosDevice, setIsIosDevice] = useState(false);
-  const [showIosSteps, setShowIosSteps] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isInstalling, setIsInstalling] = useState(false);
+// === SBC-APP-DOWNLOAD-UI-START ===
+// Shared device detection, /api/app-downloads/config loader, and global beforeinstallprompt hook
+const SBC_APP_POPUP_DISMISS_KEY = 'sbc_app_popup_dismissed_at';
+const SBC_APP_POPUP_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
+if (typeof window !== 'undefined' && !window.__sbcInstallCaptureAttached) {
+  window.__sbcInstallCaptureAttached = true;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    window.__sbcDeferredInstallPrompt = e;
+    window.dispatchEvent(new Event('sbc-install-prompt-ready'));
+  });
+  window.addEventListener('appinstalled', () => {
+    window.__sbcDeferredInstallPrompt = null;
+    window.dispatchEvent(new Event('sbc-app-installed'));
+  });
+}
+
+function sbcDetectAppEnvironment() {
+  if (typeof window === 'undefined') {
+    return { platform: 'desktop', isInstalledApp: false, isInAppBrowser: false };
+  }
+  const ua = String(window.navigator?.userAgent || '').toLowerCase();
+  const isIos =
+    (/iphone|ipad|ipod/.test(ua) || (ua.includes('macintosh') && (window.navigator?.maxTouchPoints || 0) > 1)) &&
+    !window.MSStream;
+  const isAndroid = /android/.test(ua);
+  const platform = isAndroid ? 'android' : isIos ? 'ios' : 'desktop';
+  const isInAppBrowser = /fban|fbav|instagram|line/|micromessenger|snapchat|tiktok|gsa//.test(ua);
+
+  const isStandalone =
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    Boolean(window.navigator?.standalone) ||
+    Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
+  return { platform, isInstalledApp: isStandalone, isInAppBrowser };
+}
+
+function useSbcAppDownloadState() {
+  const [env] = useState(() => sbcDetectAppEnvironment());
+  const [config, setConfig] = useState(() => (
+    (typeof window !== 'undefined' && window.__sbcAppDownloadConfig) || {
+      androidApkAvailable: false,
+      androidDownloadUrl: '/download/android',
+      androidFileName: 'Susans-Beauty-Sanctuary.apk',
+      androidVersion: '1.0.0',
+      androidSizeLabel: '',
+      iosMode: 'pwa_guided',
+      iosNativeUrl: null
+    }
+  ));
+  const [configLoaded, setConfigLoaded] = useState(() => Boolean(typeof window !== 'undefined' && window.__sbcAppDownloadConfig));
+  const [deferredPrompt, setDeferredPrompt] = useState(() => (
+    typeof window !== 'undefined' ? window.__sbcDeferredInstallPrompt || null : null
+  ));
+  const [isInstallingPwa, setIsInstallingPwa] = useState(false);
+  const [pwaInstalledNow, setPwaInstalledNow] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
+    let active = true;
 
-    // Never show if already installed and running in standalone full-screen app mode
-    const isStandalone =
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-      Boolean(window.navigator?.standalone);
-    if (isStandalone) return undefined;
+    const loadConfig = async () => {
+      if (window.__sbcAppDownloadConfig) {
+        if (active) {
+          setConfig(window.__sbcAppDownloadConfig);
+          setConfigLoaded(true);
+        }
+        return;
+      }
+      try {
+        let res = await fetch('/api/app-downloads/config').catch(() => null);
+        if (!res || !res.ok) {
+          res = await fetch(`${API_BASE_URL}/api/app-downloads/config`).catch(() => null);
+        }
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            window.__sbcAppDownloadConfig = data;
+            if (active) setConfig(data);
+          }
+        }
+      } catch (e) {
+      } finally {
+        if (active) setConfigLoaded(true);
+      }
+    };
+    loadConfig();
 
-    // Respect 14-day dismissal cooldown
+    const onPromptReady = () => {
+      if (active) setDeferredPrompt(window.__sbcDeferredInstallPrompt || null);
+    };
+    const onInstalled = () => {
+      if (active) {
+        setDeferredPrompt(null);
+        setPwaInstalledNow(true);
+      }
+    };
+
+    window.addEventListener('sbc-install-prompt-ready', onPromptReady);
+    window.addEventListener('sbc-app-installed', onInstalled);
+    return () => {
+      active = false;
+      window.removeEventListener('sbc-install-prompt-ready', onPromptReady);
+      window.removeEventListener('sbc-app-installed', onInstalled);
+    };
+  }, []);
+
+  const triggerPwaInstall = async () => {
+    const promptEvt = deferredPrompt || (typeof window !== 'undefined' ? window.__sbcDeferredInstallPrompt : null);
+    if (!promptEvt) return { ok: false, reason: 'unavailable' };
+    setIsInstallingPwa(true);
     try {
-      const dismissedAt = Number(localStorage.getItem('sbc_pwa_banner_dismissed_at') || 0);
-      if (dismissedAt && (Date.now() - dismissedAt) < 14 * 24 * 60 * 60 * 1000) {
+      promptEvt.prompt();
+      const choice = await promptEvt.userChoice;
+      window.__sbcDeferredInstallPrompt = null;
+      setDeferredPrompt(null);
+      if (choice && choice.outcome === 'accepted') {
+        setPwaInstalledNow(true);
+        return { ok: true, outcome: 'accepted' };
+      }
+      return { ok: false, outcome: 'dismissed' };
+    } catch (e) {
+      return { ok: false, reason: 'error' };
+    } finally {
+      setIsInstallingPwa(false);
+    }
+  };
+
+  const resolvedAndroidDownloadHref =
+    typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost:3000')
+      ? config.androidDownloadUrl || '/download/android'
+      : `${API_BASE_URL}${config.androidDownloadUrl || '/download/android'}`;
+
+  return {
+    platform: env.platform,
+    isInstalledApp: env.isInstalledApp || pwaInstalledNow,
+    isInAppBrowser: env.isInAppBrowser,
+    config,
+    configLoaded,
+    deferredPrompt,
+    isInstallingPwa,
+    triggerPwaInstall,
+    resolvedAndroidDownloadHref
+  };
+}
+
+// Delayed Luxury Landing Page App Download Modal (Android APK + iOS Home Screen / TestFlight + Desktop)
+const PwaInstallPromptBanner = ({ currentStep = 0 }) => {
+  const {
+    platform,
+    isInstalledApp,
+    isInAppBrowser,
+    config,
+    configLoaded,
+    deferredPrompt,
+    isInstallingPwa,
+    triggerPwaInstall,
+    resolvedAndroidDownloadHref
+  } = useSbcAppDownloadState();
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const [downloadStarted, setDownloadStarted] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [hasTriggeredOnce, setHasTriggeredOnce] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (isInstalledApp || !configLoaded) return undefined;
+
+    const params = new URLSearchParams(window.location.search || '');
+    const forceOpen = params.get('install_app') === '1';
+
+    if (forceOpen && !hasTriggeredOnce) {
+      setHasTriggeredOnce(true);
+      setIsOpen(true);
+      setShowGuide(true);
+      return undefined;
+    }
+
+    // Only auto-popup on Landing Page (step === 0); Member Dashboard has its own permanent card
+    if (currentStep !== 0 || hasTriggeredOnce) return undefined;
+
+    try {
+      const dismissedAt = Number(
+        localStorage.getItem(SBC_APP_POPUP_DISMISS_KEY) ||
+        localStorage.getItem('sbc_pwa_banner_dismissed_at') ||
+        0
+      );
+      if (dismissedAt && (Date.now() - dismissedAt) < SBC_APP_POPUP_COOLDOWN_MS) {
         return undefined;
       }
     } catch (e) {}
 
-    const ua = String(window.navigator?.userAgent || '').toLowerCase();
-    const isIos = /iphone|ipad|ipod/.test(ua) && !window.MSStream;
-    if (isIos) {
-      setIsIosDevice(true);
-      const iosTimer = setTimeout(() => setIsVisible(true), 2400);
-      return () => clearTimeout(iosTimer);
-    }
+    const timer = setTimeout(() => {
+      setHasTriggeredOnce(true);
+      setIsOpen(true);
+    }, 9000);
 
-    const handleBeforeInstall = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setIsVisible(true);
+    return () => clearTimeout(timer);
+  }, [currentStep, isInstalledApp, configLoaded, hasTriggeredOnce]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') handleDismiss();
     };
-
-    const handleAppInstalled = () => {
-      setDeferredPrompt(null);
-      setIsVisible(false);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    window.addEventListener('appinstalled', handleAppInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, []);
-
-  if (!isVisible) return null;
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   const handleDismiss = () => {
-    setIsVisible(false);
+    setIsOpen(false);
     try {
-      localStorage.setItem('sbc_pwa_banner_dismissed_at', String(Date.now()));
+      const now = String(Date.now());
+      localStorage.setItem(SBC_APP_POPUP_DISMISS_KEY, now);
+      localStorage.setItem('sbc_pwa_banner_dismissed_at', now);
     } catch (e) {}
   };
 
-  const handleInstallClick = async () => {
-    if (isIosDevice) {
-      setShowIosSteps((prev) => !prev);
-      return;
-    }
-    if (!deferredPrompt) return;
-    setIsInstalling(true);
-    try {
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice?.outcome === 'accepted') {
-        setIsVisible(false);
-      }
-      setDeferredPrompt(null);
-    } catch (e) {
-      // User dismissed or browser blocked prompt
-    } finally {
-      setIsInstalling(false);
+  if (!isOpen || isInstalledApp) return null;
+
+  const handleAndroidApkClick = () => {
+    setDownloadStarted(true);
+    setShowGuide(true);
+  };
+
+  const handleChromeInstallClick = async () => {
+    const result = await triggerPwaInstall();
+    if (result.ok) {
+      setIsOpen(false);
+    } else {
+      setShowGuide(true);
     }
   };
 
+  const handleCopyMobileLink = async () => {
+    const shareUrl = 'https://susansbeautyconsulting.com/download/android';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2600);
+    } catch (e) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2600);
+    }
+  };
+
+  const metaLine = [
+    config.androidApkAvailable ? `Android v${config.androidVersion || '1.0.0'}` : 'Android Chrome Install',
+    config.androidSizeLabel || null,
+    config.iosMode === 'native_store' ? 'iPhone App Ready' : 'iPhone Home Screen'
+  ].filter(Boolean).join(' · ');
+
   return (
     <div
-      role="region"
-      aria-label="Install Susan's Beauty Consulting App"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Download Susan's Beauty Sanctuary App"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleDismiss();
+      }}
       style={{
         position: 'fixed',
-        bottom: '16px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 2400,
-        width: 'min(440px, calc(100vw - 24px))',
-        backgroundColor: '#FFF9F9',
-        border: '1.5px solid #B38B8F',
-        borderRadius: '20px',
-        padding: '12px 15px',
-        boxShadow: '0 12px 32px rgba(92, 84, 84, 0.25)',
+        inset: 0,
+        zIndex: 2500,
+        backgroundColor: 'rgba(56, 46, 46, 0.44)',
+        backdropFilter: 'blur(4px)',
         display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
         boxSizing: 'border-box'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <img
-          src={logo}
-          alt="Susan's Beauty App Icon"
-          style={{ width: '42px', height: '42px', borderRadius: '10px', objectFit: 'contain', backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', flexShrink: 0, padding: '2px' }}
-        />
-        <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-          <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: '1.08rem', fontWeight: 'bold', color: '#5C5454', lineHeight: '1.2' }}>
-            📲 Install Susan&apos;s Beauty App
-          </div>
-          <div style={{ fontFamily: 'sans-serif', fontSize: '0.74rem', color: '#736A6A', marginTop: '2px' }}>
-            Add to your home screen for instant full-screen Boutique &amp; Sanctuary access.
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled={isInstalling}
-          onClick={handleInstallClick}
-          style={{
-            background: 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)',
-            color: '#FFFFFF',
-            border: 'none',
-            borderRadius: '18px',
-            padding: '8px 14px',
-            fontFamily: 'sans-serif',
-            fontSize: '0.76rem',
-            fontWeight: 'bold',
-            cursor: isInstalling ? 'wait' : 'pointer',
-            flexShrink: 0
-          }}
-        >
-          {isInstalling ? 'Installing...' : isIosDevice ? (showIosSteps ? 'Hide Steps' : 'How to Add') : 'Install'}
-        </button>
+      <div
+        style={{
+          width: 'min(460px, 100%)',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
+          backgroundColor: '#FFF9F9',
+          border: '1.5px solid #D9B3B7',
+          borderRadius: '24px',
+          padding: '26px 24px 22px',
+          boxShadow: '0 24px 56px rgba(68, 52, 54, 0.28)',
+          position: 'relative',
+          boxSizing: 'border-box',
+          textAlign: 'left'
+        }}
+      >
         <button
           type="button"
           onClick={handleDismiss}
-          aria-label="Dismiss install banner"
-          style={{ background: 'none', border: 'none', color: '#8A797A', fontSize: '1rem', cursor: 'pointer', padding: '2px 4px', flexShrink: 0 }}
+          aria-label="Close app download popup"
+          style={{
+            position: 'absolute',
+            top: '14px',
+            right: '14px',
+            width: '44px',
+            height: '44px',
+            borderRadius: '50%',
+            border: '1px solid #E8C5C8',
+            backgroundColor: '#FFFFFF',
+            color: '#6E5E5F',
+            fontSize: '1.05rem',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
         >
           ✕
         </button>
-      </div>
 
-      {isIosDevice && showIosSteps && (
-        <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '9px 12px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454', textAlign: 'left', lineHeight: '1.45' }}>
-          <strong>On iPhone / iPad Safari:</strong><br />
-          1. Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom of Safari.<br />
-          2. Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingRight: '40px' }}>
+          <img
+            src={logo}
+            alt="Susan's Beauty Sanctuary Logo"
+            style={{
+              width: '60px',
+              height: '60px',
+              borderRadius: '15px',
+              objectFit: 'contain',
+              backgroundColor: '#FFFFFF',
+              border: '1.5px solid #E8C5C8',
+              padding: '4px',
+              flexShrink: 0,
+              boxShadow: '0 6px 16px rgba(179, 139, 143, 0.2)'
+            }}
+          />
+          <div>
+            <div style={{ fontFamily: 'sans-serif', fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9E7479', fontWeight: 700, marginBottom: '3px' }}>
+              Official Mobile App
+            </div>
+            <h3 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: '1.62rem', fontWeight: 700, color: '#4A3F3F', margin: 0, lineHeight: 1.15 }}>
+              Susan&apos;s Beauty Sanctuary
+            </h3>
+            <div style={{ fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#7D6E6F', marginTop: '4px' }}>
+              {metaLine}
+            </div>
+          </div>
         </div>
-      )}
+
+        <p style={{ fontFamily: 'sans-serif', fontSize: '0.88rem', color: '#5C5454', lineHeight: 1.55, margin: '16px 0 18px' }}>
+          Keep Susan&apos;s official logo on your home screen for one-tap access to your Beauty Blueprint, Boutique orders, and VIP consultations.
+        </p>
+
+        {/* ANDROID EXPERIENCE */}
+        {platform === 'android' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {config.androidApkAvailable ? (
+              <a
+                href={resolvedAndroidDownloadHref}
+                onClick={handleAndroidApkClick}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '48px',
+                  padding: '12px 18px',
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                  color: '#FFFFFF',
+                  textDecoration: 'none',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.92rem',
+                  fontWeight: 700,
+                  boxShadow: '0 8px 20px rgba(163, 118, 123, 0.28)'
+                }}
+              >
+                {downloadStarted ? 'Downloading Susan’s Android App (.apk)...' : 'Download Android App (.apk)'}
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={isInstallingPwa}
+                onClick={handleChromeInstallClick}
+                style={{
+                  minHeight: '48px',
+                  padding: '12px 18px',
+                  borderRadius: '14px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                  color: '#FFFFFF',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.92rem',
+                  fontWeight: 700,
+                  cursor: isInstallingPwa ? 'wait' : 'pointer',
+                  boxShadow: '0 8px 20px rgba(163, 118, 123, 0.28)'
+                }}
+              >
+                {isInstallingPwa ? 'Opening Installer...' : deferredPrompt ? 'Install App on Android' : 'Add Susan’s App to Home Screen'}
+              </button>
+            )}
+
+            {config.androidApkAvailable && deferredPrompt && (
+              <button
+                type="button"
+                disabled={isInstallingPwa}
+                onClick={handleChromeInstallClick}
+                style={{
+                  minHeight: '44px',
+                  padding: '10px 16px',
+                  borderRadius: '14px',
+                  border: '1px solid #D9B3B7',
+                  backgroundColor: '#FFFFFF',
+                  color: '#5C5454',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                {isInstallingPwa ? 'Installing...' : 'Or Install Instant Web App (Chrome)'}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowGuide((prev) => !prev)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#8E6469',
+                fontFamily: 'sans-serif',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                padding: '6px 0',
+                textAlign: 'left'
+              }}
+            >
+              {showGuide ? 'Hide 2-step Android install guide ▲' : 'First time installing an APK? View 2-step guide ▼'}
+            </button>
+
+            {showGuide && (
+              <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '14px', padding: '12px 14px', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#5C5454', lineHeight: 1.55 }}>
+                {config.androidApkAvailable ? (
+                  <>
+                    <div style={{ fontWeight: 700, marginBottom: '4px', color: '#4A3F3F' }}>Quick Android APK Install:</div>
+                    <div>1. Tap <strong>Open</strong> on <strong>{config.androidFileName || 'Susans-Beauty-Sanctuary.apk'}</strong> once it finishes downloading.</div>
+                    <div>2. If prompted, tap <strong>Settings → Allow from this source</strong>, then tap <strong>Install</strong>.</div>
+                    {isInAppBrowser && (
+                      <div style={{ marginTop: '6px', color: '#8E6469' }}>
+                        Tip: If downloading inside Facebook or Instagram, tap <strong>⋮ → Open in Chrome</strong> for the fastest install.
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div style={{ fontWeight: 700, marginBottom: '4px', color: '#4A3F3F' }}>Install with Susan&apos;s Logo in Chrome:</div>
+                    <div>1. Open <strong>susansbeautyconsulting.com</strong> in Google Chrome and tap the <strong>⋮</strong> menu.</div>
+                    <div>2. Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) to pin Susan&apos;s logo directly to your phone.</div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* iPHONE / iPAD EXPERIENCE */}
+        {platform === 'ios' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {config.iosMode === 'native_store' && config.iosNativeUrl ? (
+              <a
+                href={config.iosNativeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '48px',
+                  padding: '12px 18px',
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                  color: '#FFFFFF',
+                  textDecoration: 'none',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.92rem',
+                  fontWeight: 700,
+                  boxShadow: '0 8px 20px rgba(163, 118, 123, 0.28)'
+                }}
+              >
+                Get the iPhone App
+              </a>
+            ) : (
+              <>
+                <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '14px', padding: '14px', fontFamily: 'sans-serif', fontSize: '0.82rem', color: '#5C5454', lineHeight: 1.55 }}>
+                  <div style={{ fontWeight: 700, marginBottom: '6px', color: '#4A3F3F' }}>Install on iPhone / iPad in 2 Quick Taps:</div>
+                  <div>1. In <strong>Safari</strong>, tap the <strong>Share</strong> icon (square with upward arrow) at the bottom of your screen.</div>
+                  <div>2. Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong> to save Susan&apos;s official logo.</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDismiss}
+                  style={{
+                    minHeight: '46px',
+                    padding: '11px 18px',
+                    borderRadius: '14px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                    color: '#FFFFFF',
+                    fontFamily: 'sans-serif',
+                    fontSize: '0.9rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Got It — I&apos;ll Tap Share in Safari
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* DESKTOP EXPERIENCE */}
+        {platform === 'desktop' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {config.androidApkAvailable ? (
+              <a
+                href={resolvedAndroidDownloadHref}
+                onClick={handleAndroidApkClick}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '48px',
+                  padding: '12px 18px',
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                  color: '#FFFFFF',
+                  textDecoration: 'none',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.92rem',
+                  fontWeight: 700,
+                  boxShadow: '0 8px 20px rgba(163, 118, 123, 0.28)'
+                }}
+              >
+                Download Android App (.apk)
+              </a>
+            ) : deferredPrompt ? (
+              <button
+                type="button"
+                disabled={isInstallingPwa}
+                onClick={handleChromeInstallClick}
+                style={{
+                  minHeight: '48px',
+                  padding: '12px 18px',
+                  borderRadius: '14px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                  color: '#FFFFFF',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.92rem',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Install Desktop App
+              </button>
+            ) : null}
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={handleCopyMobileLink}
+                style={{
+                  flex: 1,
+                  minHeight: '44px',
+                  padding: '10px 14px',
+                  borderRadius: '14px',
+                  border: '1px solid #D9B3B7',
+                  backgroundColor: '#FFFFFF',
+                  color: '#5C5454',
+                  fontFamily: 'sans-serif',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                {copiedLink ? 'Download Link Copied ✓' : 'Copy Phone Download Link'}
+              </button>
+              {config.iosMode === 'native_store' && config.iosNativeUrl && (
+                <a
+                  href={config.iosNativeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '44px',
+                    padding: '10px 14px',
+                    borderRadius: '14px',
+                    border: '1px solid #D9B3B7',
+                    backgroundColor: '#FFFFFF',
+                    color: '#5C5454',
+                    textDecoration: 'none',
+                    fontFamily: 'sans-serif',
+                    fontSize: '0.84rem',
+                    fontWeight: 600
+                  }}
+                >
+                  iPhone App Link ↗
+                </a>
+              )}
+            </div>
+
+            <div style={{ fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#7D6E6F', lineHeight: 1.5, marginTop: '2px' }}>
+              On iPhone? Open <strong>susansbeautyconsulting.com</strong> in Safari and tap <strong>Share → Add to Home Screen</strong>.
+            </div>
+          </div>
+        )}
+
+        <div style={{ marginTop: '14px', textAlign: 'center' }}>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#8A797A',
+              fontFamily: 'sans-serif',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              padding: '6px 12px'
+            }}
+          >
+            Continue in browser for now
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
+
+// Permanent "Get the Sanctuary App" Card inside the Member Dashboard (step === 5)
+const SanctuaryAppDownloadCard = () => {
+  const {
+    platform,
+    isInstalledApp,
+    config,
+    deferredPrompt,
+    isInstallingPwa,
+    triggerPwaInstall,
+    resolvedAndroidDownloadHref
+  } = useSbcAppDownloadState();
+
+  const [showInstructions, setShowInstructions] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [downloadTriggered, setDownloadTriggered] = useState(false);
+
+  if (isInstalledApp) return null;
+
+  const handleCopyLink = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText('https://susansbeautyconsulting.com/download/android');
+      }
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2600);
+    } catch (e) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2600);
+    }
+  };
+
+  const handleInstallPwa = async () => {
+    const res = await triggerPwaInstall();
+    if (!res.ok) setShowInstructions(true);
+  };
+
+  const subtitleParts = [
+    config.androidApkAvailable ? `Android APK v${config.androidVersion || '1.0.0'}` : 'Android Chrome App',
+    config.androidSizeLabel || null,
+    config.iosMode === 'native_store' ? 'iPhone App Available' : 'iPhone Home Screen Ready'
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <section
+      aria-label="Get the Susan's Beauty Sanctuary Mobile App"
+      style={{
+        backgroundColor: '#FFF9F9',
+        border: '1.5px solid #E8C5C8',
+        borderRadius: '20px',
+        padding: '18px 20px',
+        marginBottom: '22px',
+        boxShadow: '0 8px 22px rgba(232, 197, 200, 0.22)',
+        textAlign: 'left'
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: '220px', flex: '1 1 280px' }}>
+          <img
+            src={logo}
+            alt="Susan's Beauty App Icon"
+            style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '14px',
+              objectFit: 'contain',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E8C5C8',
+              padding: '3px',
+              flexShrink: 0
+            }}
+          />
+          <div>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: '1.45rem', fontWeight: 700, color: '#4A3F3F', margin: 0, lineHeight: 1.15 }}>
+              Get the Sanctuary Mobile App
+            </h2>
+            <div style={{ fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#7D6E6F', marginTop: '3px' }}>
+              {subtitleParts}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {platform !== 'ios' && config.androidApkAvailable && (
+            <a
+              href={resolvedAndroidDownloadHref}
+              onClick={() => {
+                setDownloadTriggered(true);
+                setShowInstructions(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: '44px',
+                padding: '10px 18px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                color: '#FFFFFF',
+                textDecoration: 'none',
+                fontFamily: 'sans-serif',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                boxShadow: '0 6px 14px rgba(163, 118, 123, 0.24)'
+              }}
+            >
+              {downloadTriggered ? 'Downloading APK...' : 'Download Android App (.apk)'}
+            </a>
+          )}
+
+          {platform !== 'ios' && !config.androidApkAvailable && (
+            <button
+              type="button"
+              disabled={isInstallingPwa}
+              onClick={handleInstallPwa}
+              style={{
+                minHeight: '44px',
+                padding: '10px 18px',
+                borderRadius: '14px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                color: '#FFFFFF',
+                fontFamily: 'sans-serif',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                cursor: isInstallingPwa ? 'wait' : 'pointer'
+              }}
+            >
+              {isInstallingPwa ? 'Installing...' : deferredPrompt ? 'Install App Now' : 'Install Instructions'}
+            </button>
+          )}
+
+          {platform === 'ios' && config.iosMode === 'native_store' && config.iosNativeUrl && (
+            <a
+              href={config.iosNativeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: '44px',
+                padding: '10px 18px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                color: '#FFFFFF',
+                textDecoration: 'none',
+                fontFamily: 'sans-serif',
+                fontSize: '0.84rem',
+                fontWeight: 700
+              }}
+            >
+              Get iPhone App
+            </a>
+          )}
+
+          {platform === 'ios' && config.iosMode !== 'native_store' && (
+            <button
+              type="button"
+              onClick={() => setShowInstructions((prev) => !prev)}
+              style={{
+                minHeight: '44px',
+                padding: '10px 18px',
+                borderRadius: '14px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #A3767B 0%, #C6959A 100%)',
+                color: '#FFFFFF',
+                fontFamily: 'sans-serif',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              {showInstructions ? 'Hide iPhone Steps' : 'Add to iPhone Home Screen'}
+            </button>
+          )}
+
+          {platform === 'desktop' && (
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              style={{
+                minHeight: '44px',
+                padding: '10px 15px',
+                borderRadius: '14px',
+                border: '1px solid #D9B3B7',
+                backgroundColor: '#FFFFFF',
+                color: '#5C5454',
+                fontFamily: 'sans-serif',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              {copiedLink ? 'Phone Link Copied ✓' : 'Copy Phone Link'}
+            </button>
+          )}
+
+          {platform !== 'ios' && (
+            <button
+              type="button"
+              onClick={() => setShowInstructions((prev) => !prev)}
+              style={{
+                minHeight: '44px',
+                padding: '10px 14px',
+                borderRadius: '14px',
+                border: '1px solid #E8C5C8',
+                backgroundColor: '#FFFFFF',
+                color: '#6E5E5F',
+                fontFamily: 'sans-serif',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              {showInstructions ? 'Hide Guide' : 'Install Help'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showInstructions && (
+        <div
+          style={{
+            marginTop: '14px',
+            padding: '14px 16px',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #E8C5C8',
+            borderRadius: '14px',
+            fontFamily: 'sans-serif',
+            fontSize: '0.82rem',
+            color: '#5C5454',
+            lineHeight: 1.55,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '14px'
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 700, color: '#4A3F3F', marginBottom: '4px' }}>Android (.apk or Chrome)</div>
+            {config.androidApkAvailable ? (
+              <div>
+                1. Tap <strong>Download Android App (.apk)</strong> and open <strong>{config.androidFileName || 'Susans-Beauty-Sanctuary.apk'}</strong>.<br />
+                2. If prompted, enable <strong>Allow from this source</strong> and tap <strong>Install</strong>.
+              </div>
+            ) : (
+              <div>
+                1. Open this page in <strong>Google Chrome</strong> on Android and tap the <strong>⋮</strong> menu.<br />
+                2. Tap <strong>Install app</strong> to place Susan&apos;s logo right on your home screen.
+              </div>
+            )}
+          </div>
+          <div>
+            <div style={{ fontWeight: 700, color: '#4A3F3F', marginBottom: '4px' }}>iPhone / iPad (Safari)</div>
+            {config.iosMode === 'native_store' && config.iosNativeUrl ? (
+              <div>
+                Tap <a href={config.iosNativeUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#9E7479', fontWeight: 700 }}>Get iPhone App</a> to install via Apple TestFlight / App Store.
+              </div>
+            ) : (
+              <div>
+                1. Open <strong>susansbeautyconsulting.com</strong> in <strong>Safari</strong> and tap the <strong>Share</strong> icon.<br />
+                2. Scroll down and tap <strong>Add to Home Screen → Add</strong> for Susan&apos;s official icon.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+// === SBC-APP-DOWNLOAD-UI-END ===
 
 function App() {
   const [spotsRemaining, setSpotsRemaining] = useState(14);
@@ -20091,7 +20845,7 @@ function App() {
         authToken={localStorage.getItem('token')}
       />
 
-      <PwaInstallPromptBanner />
+      <PwaInstallPromptBanner currentStep={step} />
 
       <NewsletterDealsModal
         isOpen={isNewsletterModalOpen}
@@ -22185,7 +22939,10 @@ function App() {
                 </div>
               </div>
 
-                           {/* FOUNDING 50 PROMO CODE & VIP ENTITLEMENT BAR */}
+                           {/* PERMANENT MEMBER DASHBOARD MOBILE APP CARD */}
+              <SanctuaryAppDownloadCard />
+
+              {/* FOUNDING 50 PROMO CODE & VIP ENTITLEMENT BAR */}
               <FoundingMemberPromoAndCartModule
                 authToken={localStorage.getItem('token')}
                 currentUser={userDetails}

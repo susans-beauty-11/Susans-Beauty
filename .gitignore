@@ -1,2 +1,9 @@
 .env 
 node_modules/ 
+
+# === SBC ANDROID SIGNING & RELEASE SAFETY ===
+*.keystore
+*.jks
+release-signing.properties
+dist-apk/
+*.apk_step*.bak

@@ -1,0 +1,173 @@
+name: Build & Release Susan's Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release version tag (example: v1.0.0, v1.0.1)'
+        required: true
+        default: 'v1.0.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-apk:
+    runs-on: ubuntu-latest
+    env:
+      APK_ASSET_NAME: Susans-Beauty-Sanctuary.apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required Android signing secrets
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          K_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          K_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$K_ALIAS" ] || [ -z "$K_PASS" ]; then
+            echo "::error::Missing Android signing secrets! Run 'node create_android_keystore_for_github.js' on your PC and add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Determine release tag & version metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW_TAG="${{ github.event.inputs.version_tag }}"
+          else
+            RAW_TAG="${{ github.ref_name }}"
+          fi
+          RAW_TAG="${RAW_TAG#v}"
+          TAG="v${RAW_TAG}"
+          VERSION_CODE="${{ github.run_number }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Building release ${TAG} (versionCode=${VERSION_CODE})"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Ensure Capacitor CLI & Android platform packages are installed
+        working-directory: client
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            const all = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+            const needed = [];
+            if (!all['@capacitor/core']) needed.push('@capacitor/core');
+            if (!all['@capacitor/cli']) needed.push('@capacitor/cli');
+            if (!all['@capacitor/android']) needed.push('@capacitor/android');
+            if (needed.length) {
+              console.log('Installing missing Capacitor packages:', needed.join(' '));
+              require('child_process').execFileSync('npm', ['install', '--no-save', '--legacy-peer-deps', ...needed], { stdio: 'inherit' });
+            }
+          "
+
+      - name: Build React production bundle
+        working-directory: client
+        env:
+          CI: 'false'
+        run: npm run build
+
+      - name: Initialize & sync Capacitor Android project
+        working-directory: client
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate Susan's official Android adaptive launcher icons
+        working-directory: client
+        run: |
+          if [ -d "resources" ] && [ -f "resources/icon-only.png" ]; then
+            npx --yes @capacitor/assets generate --android --iconBackgroundColor '#FFF9F9' --iconBackgroundColorDark '#FFF9F9' --splashBackgroundColor '#FFF9F9'
+          else
+            echo "resources/icon-only.png not found; keeping existing Android launcher icons."
+          fi
+
+      - name: Configure Gradle release signing from GitHub Secrets
+        run: node scripts/configure_android_signing.js
+
+      - name: Decode signing keystore to temporary runner path
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "${{ runner.temp }}/release.keystore"
+          ls -lh "${{ runner.temp }}/release.keystore"
+
+      - name: Build signed release APK
+        working-directory: client/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          ANDROID_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Stage signed APK & verify output
+        run: |
+          mkdir -p dist-apk
+          APK_SRC="client/android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::Expected signed APK not found at $APK_SRC"
+            ls -la client/android/app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+          cp "$APK_SRC" "dist-apk/${APK_ASSET_NAME}"
+          ls -lh "dist-apk/${APK_ASSET_NAME}"
+
+      - name: Upload APK build artifact (backup download in Actions tab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Susans-Beauty-Sanctuary-APK-${{ steps.meta.outputs.tag }}
+          path: dist-apk/${{ env.APK_ASSET_NAME }}
+          retention-days: 30
+
+      - name: Publish signed APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Susan's Beauty Sanctuary Android App (${{ steps.meta.outputs.tag }})"
+          make_latest: true
+          generate_release_notes: false
+          body: |
+            Official signed Android release for **Susan's Beauty Consulting** (${{ steps.meta.outputs.tag }}).
+
+            - **Direct Customer Link:** https://susansbeautyconsulting.com/download/android
+            - **File:** `Susans-Beauty-Sanctuary.apk`
+          files: |
+            dist-apk/${{ env.APK_ASSET_NAME }}

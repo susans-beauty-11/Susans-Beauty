@@ -25807,7 +25807,7 @@ for (const pubDir of [path.join(__dirname, 'public'), path.join(__dirname, 'clie
 
 
 // PHASE 1 PWA & FAVICON STATIC ASSET HANDLER — Ensures browser tabs, bookmarks & PWA never hit 404
-app.get(['/favicon.ico', '/favicon-32x32.png', '/favicon-16x16.png', '/apple-touch-icon.png', '/logo192.png', '/logo512.png', '/susans-logo.png', '/manifest.json', '/sw.js'], (req, res, next) => {
+app.get(['/favicon.ico', '/favicon-32x32.png', '/favicon-16x16.png', '/apple-touch-icon.png', '/logo192.png', '/logo512.png', '/logo512-maskable.png', '/susans-logo.png', '/manifest.json', '/sw.js'], (req, res, next) => {
   const reqFile = String(req.path || '').replace(/^\/+/, '');
   const dirsToCheck = [
     global.__sbcResolvedBuildDir,
@@ -25824,7 +25824,7 @@ app.get(['/favicon.ico', '/favicon-32x32.png', '/favicon-16x16.png', '/apple-tou
           res.setHeader('Service-Worker-Allowed', '/');
         } else if (reqFile === 'manifest.json') {
           res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-          res.setHeader('Cache-Control', 'public, max-age=3600');
+          res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         } else {
           res.setHeader('Cache-Control', 'public, max-age=604800');
         }
@@ -25835,9 +25835,151 @@ app.get(['/favicon.ico', '/favicon-32x32.png', '/favicon-16x16.png', '/apple-tou
   return next();
 });
 
+// === SBC-APP-DOWNLOAD-ROUTES-START ===
+// Branded Android APK (GitHub Releases / Local Fallback) & iOS App Store/TestFlight Routes
+const SBC_ALLOWED_APK_HOSTS = new Set([
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+  'susansbeautyconsulting.com',
+  'www.susansbeautyconsulting.com'
+]);
+
+const SBC_ALLOWED_IOS_HOSTS = new Set([
+  'apps.apple.com',
+  'testflight.apple.com',
+  'itunes.apple.com'
+]);
+
+function sbcValidateHttpsUrl(rawUrl, allowedHosts) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    if (!allowedHosts.has(parsed.hostname.toLowerCase())) return null;
+    return parsed.toString();
+  } catch (e) {
+    return null;
+  }
+}
+
+function sbcResolveAppDownloadConfig() {
+  const defaultAsset = 'Susans-Beauty-Sanctuary.apk';
+  const rawAsset = String(process.env.GITHUB_APK_ASSET || defaultAsset).trim();
+  const safeAsset = /^[A-Za-z0-9._-]+\.apk$/i.test(rawAsset) ? rawAsset : defaultAsset;
+  const rawRepo = String(process.env.GITHUB_APK_REPO || '').trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+  const validRepo = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rawRepo) ? rawRepo : '';
+
+  const explicitApkUrl = sbcValidateHttpsUrl(process.env.ANDROID_APK_URL || '', SBC_ALLOWED_APK_HOSTS);
+  const githubApkUrl = validRepo
+    ? `https://github.com/${validRepo}/releases/latest/download/${encodeURIComponent(safeAsset)}`
+    : null;
+
+  const localCandidates = [
+    path.join(__dirname, 'public', 'downloads', 'susans-beauty.apk'),
+    path.join(__dirname, 'client', 'public', 'downloads', 'susans-beauty.apk'),
+    path.join(__dirname, 'public', 'downloads', safeAsset)
+  ];
+  let localApkPath = null;
+  let localApkSizeBytes = 0;
+  for (const cand of localCandidates) {
+    try {
+      if (fs.existsSync(cand)) {
+        const st = fs.statSync(cand);
+        if (st.isFile() && st.size > 100 * 1024) {
+          localApkPath = cand;
+          localApkSizeBytes = st.size;
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+
+  let androidSource = 'none';
+  let androidRedirectUrl = null;
+  if (explicitApkUrl) {
+    androidSource = 'custom_url';
+    androidRedirectUrl = explicitApkUrl;
+  } else if (githubApkUrl) {
+    androidSource = 'github_releases';
+    androidRedirectUrl = githubApkUrl;
+  } else if (localApkPath) {
+    androidSource = 'local_file';
+  }
+
+  const iosNativeUrl = sbcValidateHttpsUrl(process.env.IOS_APP_DOWNLOAD_URL || '', SBC_ALLOWED_IOS_HOSTS);
+  const rawVersion = String(process.env.ANDROID_APP_VERSION || '1.0.0').trim().slice(0, 24);
+  const rawSizeLabel = String(process.env.ANDROID_APK_SIZE_MB || '').trim().slice(0, 24);
+  const computedSizeLabel = rawSizeLabel
+    ? (/mb/i.test(rawSizeLabel) ? rawSizeLabel : `${rawSizeLabel} MB`)
+    : (localApkSizeBytes > 0 ? `${(localApkSizeBytes / (1024 * 1024)).toFixed(1)} MB` : '');
+
+  return {
+    androidApkAvailable: androidSource !== 'none',
+    androidSource,
+    androidRedirectUrl,
+    localApkPath,
+    androidDownloadUrl: '/download/android',
+    androidFileName: safeAsset,
+    androidVersion: rawVersion || '1.0.0',
+    androidSizeLabel: computedSizeLabel,
+    iosMode: iosNativeUrl ? 'native_store' : 'pwa_guided',
+    iosNativeUrl: iosNativeUrl || null,
+    githubRepoConfigured: Boolean(validRepo)
+  };
+}
+
+app.get('/api/app-downloads/config', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  const cfg = sbcResolveAppDownloadConfig();
+  return res.json({
+    ok: true,
+    androidApkAvailable: cfg.androidApkAvailable,
+    androidSource: cfg.androidSource,
+    androidDownloadUrl: cfg.androidDownloadUrl,
+    androidFileName: cfg.androidFileName,
+    androidVersion: cfg.androidVersion,
+    androidSizeLabel: cfg.androidSizeLabel,
+    iosMode: cfg.iosMode,
+    iosNativeUrl: cfg.iosNativeUrl,
+    githubRepoConfigured: cfg.githubRepoConfigured
+  });
+});
+
+app.get('/download/android', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  const cfg = sbcResolveAppDownloadConfig();
+
+  if (cfg.androidRedirectUrl) {
+    return res.redirect(302, cfg.androidRedirectUrl);
+  }
+
+  if (cfg.localApkPath && fs.existsSync(cfg.localApkPath)) {
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader('Content-Disposition', `attachment; filename="${cfg.androidFileName}"`);
+    return res.sendFile(cfg.localApkPath);
+  }
+
+  if (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html')) {
+    return res.status(404).json({
+      ok: false,
+      error: 'The Android APK release is being prepared. You can install the app right now from Chrome using Add to Home Screen.'
+    });
+  }
+
+  return res.redirect(302, '/?install_app=1');
+});
+// === SBC-APP-DOWNLOAD-ROUTES-END ===
+
 // Express 4 & Express 5 compatible SPA catch-all route with /product/:id SSR & real 404s (prevents Google Soft-404/Duplicates)
 app.get(
-  /^(?!\/api(?:\/|$)|\/webhook(?:\/|$)|\/healthz(?:\/|$)|\/privacy-policy(?:\/|$)|\/terms-of-service(?:\/|$)|\/sitemap\.xml(?:\/|$)|\/robots\.txt(?:\/|$)|\/llms\.txt(?:\/|$)|\/llms-full\.txt(?:\/|$)).*/,
+  /^(?!\/api(?:\/|$)|\/download(?:\/|$)|\/webhook(?:\/|$)|\/healthz(?:\/|$)|\/privacy-policy(?:\/|$)|\/terms-of-service(?:\/|$)|\/sitemap\.xml(?:\/|$)|\/robots\.txt(?:\/|$)|\/llms\.txt(?:\/|$)|\/llms-full\.txt(?:\/|$)).*/,
   async (req, res, next) => {
     if (req.method !== 'GET') return next();
 
