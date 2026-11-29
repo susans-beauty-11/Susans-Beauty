@@ -12252,8 +12252,8 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
 
   // Automatically speak Tina's typed chat replies when Voice is toggled On (outside Conversation Mode)
   useEffect(() => {
-    const justFinishedThinking = prevThinkingRef.current && !isThinking;
-    prevThinkingRef.current = isThinking;
+    const justFinishedThinking = prevThinkingRef.current && !isTyping;
+    prevThinkingRef.current = isTyping;
     if (!justFinishedThinking) return;
     if (!voiceEnabledRef.current || conversationModeRef.current) return;
     if (Date.now() - lastConversationSentRef.current < 2500) return;
@@ -12262,7 +12262,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       speakTinaReply(lastMsg.content);
     }
     // eslint-disable-next-line
-  }, [isThinking, messages]);
+  }, [isTyping, messages]);
 
   const stopAllMicCapture = () => {
     if (speechRecRef.current) {
@@ -12288,7 +12288,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
 
     lastConversationSentRef.current = Date.now();
     setVoicePhase('thinking');
-    setIsThinking(true);
+    setIsTyping(true);
     const userBubble = { role: 'user', content: cleanPrompt };
     const nextHistory = [...messages, userBubble];
     setMessages(nextHistory);
@@ -12327,7 +12327,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       }
       if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) { fetchOutreachCampaigns(); }
       if (Array.isArray(data.creatives) && data.creatives.length > 0) { fetchTinaCreatives(); }
-      setIsThinking(false);
+      setIsTyping(false);
 
       if (voiceEnabledRef.current || conversationModeRef.current) {
         speakTinaReply(replyText, () => {
@@ -12343,7 +12343,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         setVoicePhase('idle');
       }
     } catch (err) {
-      setIsThinking(false);
+      setIsTyping(false);
       setVoicePhase('idle');
       setVoiceStatusNotice('⚠️ Network error sending voice message to Tina.');
     }
@@ -13159,7 +13159,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       <form onSubmit={handleSaveManualMemory} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', backgroundColor: '#FFFFFF', padding: '14px', borderRadius: '12px', border: '1px solid #E8C5C8' }}>
         <button
           type="button"
-          disabled={isUploadingAsset || isThinking}
+          disabled={isUploadingAsset || isTyping}
           onClick={() => fileInputRef.current && fileInputRef.current.click()}
           title="Upload pictures, logos, PDFs, or CSV files for Tina"
           aria-label="Upload pictures or files for Tina"
@@ -13176,7 +13176,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
-            cursor: (isUploadingAsset || isThinking) ? 'wait' : 'pointer',
+            cursor: (isUploadingAsset || isTyping) ? 'wait' : 'pointer',
             transition: 'all 0.2s ease'
           }}
         >
@@ -13184,7 +13184,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         </button>
         <button
           type="button"
-          disabled={isThinking || isTranscribingAudio}
+          disabled={isTyping || isTranscribingAudio}
           onClick={handleToggleMicButton}
           title={isMicListening ? "Stop listening" : "Speak to Tina (Voice Input)"}
           aria-label="Voice input microphone"
@@ -13200,7 +13200,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
-            cursor: (isThinking || isTranscribingAudio) ? 'wait' : 'pointer',
+            cursor: (isTyping || isTranscribingAudio) ? 'wait' : 'pointer',
             boxShadow: isMicListening ? '0 0 0 5px rgba(198, 40, 40, 0.22)' : 'none',
             transition: 'all 0.2s ease'
           }}
@@ -14396,7 +14396,7 @@ const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 
   );
 };
 
-const AdminDashboard = ({ adminData, onLogout, backendProducts, onProductDeleted, onCatalogUpdated, onRefreshAdminData }) => {
+const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onProductDeleted, onCatalogUpdated, onRefreshAdminData }) => {
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
