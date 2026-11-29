@@ -12322,6 +12322,8 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           packagingDesigns: Array.isArray(data.packagingDesigns) ? data.packagingDesigns : []
         }
       ]);
+      if (Array.isArray(data.creatives) && data.creatives.length > 0) fetchTinaCreatives();
+      if (Array.isArray(data.actionsExecuted) && data.actionsExecuted.some((a) => /outreach/i.test(String(a)))) fetchOutreachCampaigns();
       if (Array.isArray(data.memories) && typeof setMemories === 'function') {
         setMemories(data.memories);
       }
@@ -14125,10 +14127,10 @@ const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 
           >
             {isSyncing ? '🔄 Syncing imap.ionos.com:993...' : '🔄 Sync IONOS Mail Now'}
           </button>
-          {onAskOdie && (
+          {onAskTina && (
             <button
               type="button"
-              onClick={() => onAskOdie('Please sync my incoming IONOS email inbox and summarize my unread messages.')}
+              onClick={() => onAskTina('Please sync my incoming IONOS email inbox and summarize my unread messages.')}
               style={{ backgroundColor: '#FFF0F2', color: '#5C5454', border: '1px solid #E8C5C8', borderRadius: '22px', padding: '10px 16px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer' }}
             >
               ✨ Ask Tina to Read Inbox

@@ -11036,7 +11036,7 @@ const detectOutreachRepliesFromInbox = async ({ syncImapFirst = false } = {}) =>
     const inboundMatches = await EmailLog.find({
       folder: { $in: ['inbox', 'INBOX', 'received'] },
       $or: [
-        { from: { $in: leadEmails.map((em) => new RegExp(em.replace(/[.*+?^${}()|[\]\\]/g, '\\// ---------------- TINA PHASE 6: CJ DROPSHIPPING PACKAGING & LABEL DESIGNER'), 'i')) } },
+        { from: { $in: leadEmails.map((em) => new RegExp(em.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')) } },
         { senderEmail: { $in: leadEmails } }
       ]
     })
@@ -11224,7 +11224,7 @@ const findOutreachCampaignByIdOrName = async ({ campaignId = '', campaignName = 
     if (byId) return byId;
   }
   if (cleanName) {
-    const rx = new RegExp(cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\// ---------------- TINA PHASE 6: CJ DROPSHIPPING PACKAGING & LABEL DESIGNER'), 'i');
+    const rx = new RegExp(cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     const byName = await OutreachCampaign.findOne({ name: rx }).sort({ createdAt: -1 });
     if (byName) return byName;
   }
@@ -11391,7 +11391,7 @@ const runTinaGetOutreachStats = async ({ campaignId = '', campaignName = '' } = 
   if (campaignId && mongoose.Types.ObjectId.isValid(String(campaignId).trim())) {
     filter._id = String(campaignId).trim();
   } else if (campaignName) {
-    filter.name = new RegExp(String(campaignName).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\// ---------------- TINA PHASE 6: CJ DROPSHIPPING PACKAGING & LABEL DESIGNER'), 'i');
+    filter.name = new RegExp(String(campaignName).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   }
   const campaigns = await OutreachCampaign.find(filter).sort({ createdAt: -1 }).limit(10).lean();
   const enriched = [];
@@ -11522,14 +11522,14 @@ const findBoutiqueProductForPackaging = async ({ productId = '', productName = '
   if (cleanName) {
     const escaped = typeof escapeRegex === 'function'
       ? escapeRegex(cleanName)
-      : cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\// ---------------- TINA PHASE 5: AD & CREATIVE STUDIO');
+      : cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const exact = await Product.findOne({ title: new RegExp(escaped, 'i') });
     if (exact) return exact;
     const tokens = cleanName.split(/\s+/).filter((t) => t.length >= 3).slice(0, 4);
     if (tokens.length > 0) {
       return Product.findOne({
         $and: tokens.map((t) => ({
-          title: new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\// ---------------- TINA PHASE 5: AD & CREATIVE STUDIO'), 'i')
+          title: new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
         }))
       });
     }
@@ -11849,7 +11849,7 @@ const runTinaBindPackagingAndLabelToProducts = async ({
   } else {
     const query = {};
     if (scope === 'keyword' && categoryKeyword) {
-      const kwRegex = new RegExp(String(categoryKeyword).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\// ---------------- TINA PHASE 5: AD & CREATIVE STUDIO'), 'i');
+      const kwRegex = new RegExp(String(categoryKeyword).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       query.$or = [{ title: kwRegex }, { tags: kwRegex }, { ritualStep: kwRegex }];
     }
     const CHUNK = 200;
@@ -12505,7 +12505,7 @@ const runTinaInternetPriceComparison = async ({ productId = '', productName = ''
   if (!boutiqueProduct && cleanName) {
     const escaped = typeof escapeRegex === 'function'
       ? escapeRegex(cleanName)
-      : cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\app.post(['/api/admin/tina/chat', '/api/admin/ai-chat']');
+      : cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     boutiqueProduct = await Product.findOne({ title: new RegExp(escaped, 'i') })
       .select('_id title price wholesalePriceUsd shippingCostUsd shippingIncludedInPrice customLabelConfig sizeSummary variants imageUrl ritualStep')
       .lean()
@@ -12515,7 +12515,7 @@ const runTinaInternetPriceComparison = async ({ productId = '', productName = ''
       if (tokens.length > 0) {
         boutiqueProduct = await Product.findOne({
           $and: tokens.map((t) => ({
-            title: new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\app.post(['/api/admin/tina/chat', '/api/admin/ai-chat']'), 'i')
+            title: new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
           }))
         })
           .select('_id title price wholesalePriceUsd shippingCostUsd shippingIncludedInPrice customLabelConfig sizeSummary variants imageUrl ritualStep')
