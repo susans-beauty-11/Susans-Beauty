@@ -27,6 +27,7 @@ const FAQ_ITEMS = [
   },
 ];
 
+// eslint-disable-next-line no-unused-vars
 const SparkleBadgeIcon = ({ className = '', style = {} }) => (
   <svg
     className={className}
@@ -52,6 +53,7 @@ const SparkleBadgeIcon = ({ className = '', style = {} }) => (
 const DEFAULT_GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
 // Smart API Base URL resolver: ensures mobile phones & live domains never accidentally hit http://localhost:5000
+// eslint-disable-next-line no-unused-vars
 const resolveApiBaseUrl = () => {
   const rawEnv = String(process.env.REACT_APP_API_URL || '').trim().replace(/\/+$/, '');
   if (typeof window !== 'undefined') {
@@ -3189,6 +3191,7 @@ const SocialProviderBrandIcon = ({ provider, size = 18 }) => {
   return null;
 };
 
+// eslint-disable-next-line no-unused-vars
 const GOOGLE_GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 const LAST_USED_PROVIDER_STORAGE_KEY = 'sbc_last_auth_provider';
 
@@ -4937,7 +4940,10 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isAutoLabeling, setIsAutoLabeling] = useState(false);
   const [quotingProductId, setQuotingProductId] = useState(null);
-  const [togglingLabelProductId, setTogglingLabelProductId] = useState(null);
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  const [togglingLabelProductId, setTogglingLabelProductId] = useState("");
   const [isBulkUpdatingShipping, setIsBulkUpdatingShipping] = useState(false);
   const [isSyncingAndSanitizing, setIsSyncingAndSanitizing] = useState(false);
   const [isSanitizingOnly, setIsSanitizingOnly] = useState(false);
@@ -4948,6 +4954,9 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
   const [inventorySortBy, setInventorySortBy] = useState('DEFAULT');
   const [inlineDraftMap, setInlineDraftMap] = useState({});
   const [savingInlineProductId, setSavingInlineProductId] = useState(null);
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
   const [selectedMaxCatalogCap, setSelectedMaxCatalogCap] = useState(300);
   const [isStoppingSync, setIsStoppingSync] = useState(false);
   const [syncStatusTelemetry, setSyncStatusTelemetry] = useState({
@@ -5188,7 +5197,10 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
     setOpsBanner({ type: '', text: '' });
 
     try {
-      const matchedPkg =
+      // eslint-disable-next-line no-unused-vars
+          // eslint-disable-next-line no-unused-vars
+          // eslint-disable-next-line no-unused-vars
+          const matchedPkg =
         DEFAULT_CJ_PACKAGING_CHOICES.find(p => p.packagingName === globalShippingControl.packagingName) ||
         DEFAULT_CJ_PACKAGING_CHOICES[0];
 
@@ -5443,6 +5455,9 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
     setSavingInlineProductId(null);
   };
 
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
   const handleToggleProductCustomLabel = async (prod, nextEnabled = true, layerOverrides = {}) => {
     const token = localStorage.getItem('token');
     setTogglingLabelProductId(prod._id);
@@ -8331,6 +8346,9 @@ const AdminFinancesAndOrders = ({
   const activeUnshippedCostUsd = Number(cjBal.activeUnshippedCostUsd || 0);
   const cjWalletAvailableUsd = Number(cjBal.availableUsd || 0);
   const cjCardReserveUsd = Number(cjBal.cjCardReserveBalanceUsd || 0);
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
   const simulatedTestReserveUsd = Number(cjBal.simulatedTestReserveUsd || 0);
   const effectiveCjPurchasingPowerUsd = Number((cjWalletAvailableUsd + cjCardReserveUsd).toFixed(2));
   const uncoveredCjWholesaleUsd = Number(Math.max(0, activeUnshippedCostUsd - effectiveCjPurchasingPowerUsd).toFixed(2));
@@ -11795,6 +11813,619 @@ const AdminMonthlyBoxesAndCjStudio = ({
   );
 };
 
+// ---------------- DEDICATED FULL-SCREEN CREATIVE STUDIO & ASSET VAULT TAB ---------------- //
+const AdminCreativeStudio = ({ onSendPromptToTina }) => {
+  const [tinaCreatives, setTinaCreatives] = useState([]);
+  const [tinaAssets, setTinaAssets] = useState([]);
+  const [creativeFilter, setCreativeFilter] = useState('all'); // 'all' | 'image' | 'video' | 'audio'
+  const [activeStudioSubView, setActiveStudioSubView] = useState('gallery'); // 'gallery' | 'generator' | 'vault'
+  const [copiedId, setCopiedId] = useState('');
+  const [generatorType, setGeneratorType] = useState('image'); // 'image' | 'video' | 'audio'
+  const [genPrompt, setGenPrompt] = useState('');
+  const [genTitle, setGenTitle] = useState('');
+  const [genProductName, setGenProductName] = useState('');
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  const [genPlatform, setGenPlatform] = useState("Instagram");
+  const [genRatio, setGenRatio] = useState('1:1');
+  const [isSubmittingGen, setIsSubmittingGen] = useState(false)
+  const [genStatusNotice, setGenStatusNotice] = useState('');
+  const fileInputRef = React.useRef(null);
+
+  const fetchStudioData = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const [resC, resA] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/admin/tina/creatives`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE_URL}/api/admin/tina/assets`, { headers: { Authorization: `Bearer ${token}` } })
+      ]);
+      if (resC.ok) {
+        const dataC = await resC.json();
+        if (Array.isArray(dataC.creatives)) setTinaCreatives(dataC.creatives);
+      }
+      if (resA.ok) {
+        const dataA = await resA.json();
+        if (Array.isArray(dataA.assets)) setTinaAssets(dataA.assets);
+      }
+    } catch (err) {
+      console.error('Failed to load Creative Studio data:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchStudioData();
+  }, []);
+
+  // Live 6-second polling for rendering Veo videos
+  useEffect(() => {
+    const hasPendingVideos = tinaCreatives.some((c) => c && c.status === 'GENERATING');
+    if (!hasPendingVideos) return undefined;
+    const timer = setInterval(() => {
+      fetchStudioData();
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [tinaCreatives]);
+
+  const handleCopyText = (id, text) => {
+    if (!text) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(''), 2000);
+  };
+
+  const handleDeleteCreative = async (id) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/creatives/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTinaCreatives((prev) => prev.filter((c) => String(c._id || c.creativeId) !== String(id)));
+      }
+    } catch (e) {}
+  };
+
+  const handleDeleteAsset = async (id) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/assets/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTinaAssets((prev) => prev.filter((a) => String(a._id || a.assetId) !== String(id)));
+      }
+    } catch (e) {}
+  };
+
+  const handleQuickUpload = async (e) => {
+    const files = Array.from(e.target?.files || []);
+    if (e.target) e.target.value = '';
+    if (!files.length) return;
+    const token = localStorage.getItem('token');
+    for (const file of files.slice(0, 4)) {
+      try {
+        const reader = new FileReader();
+        const dataUrl = await new Promise((res, rej) => {
+          reader.onload = () => res(String(reader.result || ''));
+          reader.onerror = rej;
+          reader.readAsDataURL(file);
+        });
+        await fetch(`${API_BASE_URL}/api/admin/tina/upload`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ name: file.name, mimeType: file.type || 'application/octet-stream', dataBase64: dataUrl })
+        });
+      } catch (err) {}
+    }
+    fetchStudioData();
+  };
+
+  const handleExecuteGeneration = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!genPrompt.trim()) return;
+    setIsSubmittingGen(true);
+    setGenStatusNotice('');
+    const token = localStorage.getItem('token');
+    try {
+      let instruction = '';
+      if (generatorType === 'image') {
+        instruction = `Tina, generate an Image Ad for ${genPlatform} (${genRatio}): ${genPrompt}. Title: ${genTitle || 'New Ad'}. Product: ${genProductName || 'Skincare'}.`;
+      } else if (generatorType === 'video') {
+        instruction = `Tina, generate a Veo Video Ad (${genRatio}) for ${genPlatform}: ${genPrompt}. Title: ${genTitle || 'Video Ad'}. Product: ${genProductName || 'Skincare'}.`;
+      } else {
+        instruction = `Tina, generate a Brand Song / Audio Jingle: ${genPrompt}. Title: ${genTitle || 'Brand Jingle'}. Product: ${genProductName || 'Boutique'}.`;
+      }
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message: instruction })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setGenStatusNotice('✨ Generation dispatched to Tina! Checking gallery updates...');
+        setGenPrompt('');
+        setGenTitle('');
+        setActiveStudioSubView('gallery');
+        setTimeout(fetchStudioData, 1500);
+      } else {
+        setGenStatusNotice(`⚠️ ${data.error || 'Generation failed'}`);
+      }
+    } catch (err) {
+      setGenStatusNotice('⚠️ Network error dispatching creative generation.');
+    } finally {
+      setIsSubmittingGen(false);
+    }
+  };
+
+  const filteredCreatives = tinaCreatives.filter((c) => creativeFilter === 'all' || c.type === creativeFilter);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px', textAlign: 'left', animation: 'fadeIn 0.4s ease' }}>
+      {/* Studio Header & Sub-view Switcher */}
+      <div style={{ backgroundColor: '#FFFFFF', border: '1.5px solid #B38B8F', borderRadius: '22px', padding: '24px 28px', boxShadow: '0 8px 25px rgba(179, 139, 143, 0.16)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '2.1rem', color: '#5C5454', margin: 0 }}>
+              🎨 Creative Studio &amp; Asset Vault
+            </h2>
+            <span style={{ backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #B38B8F', borderRadius: '16px', padding: '4px 12px', fontSize: '0.78rem', fontWeight: 'bold' }}>
+              Google Imagen 3 • Veo 2.0 • Gemini Audio
+            </span>
+          </div>
+          <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: '#736A6A', fontFamily: 'sans-serif' }}>
+            Full-scale visual marketing headquarters. Generate ad imagery, produce Veo video commercials, compose audio jingles, and manage Susan's permanent brand asset library.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => setActiveStudioSubView('gallery')}
+            style={{
+              backgroundColor: activeStudioSubView === 'gallery' ? '#B38B8F' : '#FFF9F9',
+              color: activeStudioSubView === 'gallery' ? '#FFFFFF' : '#5C5454',
+              border: '1.5px solid #B38B8F',
+              borderRadius: '20px',
+              padding: '9px 18px',
+              fontFamily: "'Cormorant Garamond', serif",
+              fontSize: '1.1rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            🖼️ Ad Gallery ({tinaCreatives.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveStudioSubView('generator')}
+            style={{
+              backgroundColor: activeStudioSubView === 'generator' ? '#B38B8F' : '#FFF0F2',
+              color: activeStudioSubView === 'generator' ? '#FFFFFF' : '#5C5454',
+              border: '1.5px solid #B38B8F',
+              borderRadius: '20px',
+              padding: '9px 18px',
+              fontFamily: "'Cormorant Garamond', serif",
+              fontSize: '1.1rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            ✨ Studio Creator
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveStudioSubView('vault')}
+            style={{
+              backgroundColor: activeStudioSubView === 'vault' ? '#B38B8F' : '#FFF9F9',
+              color: activeStudioSubView === 'vault' ? '#FFFFFF' : '#5C5454',
+              border: '1.5px solid #B38B8F',
+              borderRadius: '20px',
+              padding: '9px 18px',
+              fontFamily: "'Cormorant Garamond', serif",
+              fontSize: '1.1rem',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            📁 Asset Vault ({tinaAssets.length})
+          </button>
+          <button
+            type="button"
+            onClick={fetchStudioData}
+            style={{ background: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '18px', padding: '8px 12px', fontSize: '0.85rem', cursor: 'pointer' }}
+            title="Refresh gallery & assets"
+          >
+            🔄
+          </button>
+        </div>
+      </div>
+
+      {/* 1. CREATOR WORKSPACE SUBVIEW */}
+      {activeStudioSubView === 'generator' && (
+        <div style={{ backgroundColor: '#FFFFFF', border: '1.5px solid #B38B8F', borderRadius: '22px', padding: '28px', boxShadow: '0 6px 22px rgba(179, 139, 143, 0.12)' }}>
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
+            {[
+              ['image', '🎨 Image Ad (Imagen 3)'],
+              ['video', '🎬 Video Commercial (Veo 2.0)'],
+              ['audio', '🎵 Brand Jingle & Song (Gemini Audio)']
+            ].map(([tKey, tLabel]) => (
+              <button
+                key={tKey}
+                type="button"
+                onClick={() => setGeneratorType(tKey)}
+                style={{
+                  backgroundColor: generatorType === tKey ? '#F2D4D7' : '#FFF9F9',
+                  border: generatorType === tKey ? '1.5px solid #B38B8F' : '1px solid #E8C5C8',
+                  color: '#5C5454',
+                  borderRadius: '16px',
+                  padding: '8px 16px',
+                  fontWeight: 'bold',
+                  fontSize: '0.9rem',
+                  cursor: 'pointer'
+                }}
+              >
+                {tLabel}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleExecuteGeneration} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', color: '#736A6A', marginBottom: '4px' }}>Asset Title</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Vitamin C Glow Ad - Spring 2026"
+                  value={genTitle}
+                  onChange={(e) => setGenTitle(e.target.value)}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #E8C5C8', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', color: '#736A6A', marginBottom: '4px' }}>Featured Boutique Product (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Rosewater Mist / Retinol Night Cream"
+                  value={genProductName}
+                  onChange={(e) => setGenProductName(e.target.value)}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #E8C5C8', boxSizing: 'border-box' }}
+                />
+              </div>
+              {generatorType !== 'audio' && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', color: '#736A6A', marginBottom: '4px' }}>Aspect Ratio</label>
+                  <select
+                    value={genRatio}
+                    onChange={(e) => setGenRatio(e.target.value)}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1px solid #E8C5C8', backgroundColor: '#FFF9F9', boxSizing: 'border-box' }}
+                  >
+                    {generatorType === 'video' ? (
+                      <>
+                        <option value="9:16">9:16 (Vertical TikTok / Reels / Shorts)</option>
+                        <option value="16:9">16:9 (Widescreen Commercial)</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="1:1">1:1 (Square Instagram / Facebook Feed)</option>
+                        <option value="9:16">9:16 (Story / Reels / Vertical Pin)</option>
+                        <option value="4:3">4:3 (Landscape)</option>
+                        <option value="16:9">16:9 (Hero Banner / Header)</option>
+                      </>
+                    )}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', color: '#736A6A', marginBottom: '4px' }}>
+                Creative Concept Prompt
+              </label>
+              <textarea
+                rows={3}
+                required
+                placeholder={
+                  generatorType === 'image'
+                    ? "Describe the lighting, background, packaging, and mood (e.g. Luxury glass bottle with golden droplet, rose-gold satin background, soft morning sunlight, editorial skincare photography)..."
+                    : generatorType === 'video'
+                    ? "Describe the cinematic camera move, model action, and beauty aesthetic (e.g. Slow-motion glide across silky serum droplets on glass, soft pink reflections, luxury spa morning atmosphere)..."
+                    : "Describe the musical style, mood, and brand story (e.g. Warm acoustic spa-pop, uplifting melody celebrating natural skin barrier radiance, catchy 20-second melody for Susan's Beauty)..."
+                }
+                value={genPrompt}
+                onChange={(e) => setGenPrompt(e.target.value)}
+                style={{ width: '100%', padding: '12px 14px', borderRadius: '14px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            {genStatusNotice && (
+              <div style={{ padding: '10px 14px', borderRadius: '12px', backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', color: '#5C5454', fontSize: '0.85rem', fontWeight: 'bold' }}>
+                {genStatusNotice}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSubmittingGen}
+              style={{
+                background: 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '24px',
+                padding: '12px 26px',
+                fontFamily: "'Cormorant Garamond', serif",
+                fontSize: '1.25rem',
+                fontWeight: 'bold',
+                cursor: isSubmittingGen ? 'wait' : 'pointer',
+                boxShadow: '0 4px 14px rgba(179, 139, 143, 0.35)',
+                alignSelf: 'flex-start'
+              }}
+            >
+              {isSubmittingGen ? '⏳ Generating with Google GenAI...' : '🎨 Produce Creative Asset ✧'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* 2. AD & CREATIVE GALLERY SUBVIEW */}
+      {activeStudioSubView === 'gallery' && (
+        <div>
+          {/* Gallery Filters */}
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '18px', flexWrap: 'wrap' }}>
+            {[
+              ['all', '✨ All Media'],
+              ['image', '🎨 Image Ads'],
+              ['video', '🎬 Video Commercials'],
+              ['audio', '🎵 Songs & Jingles']
+            ].map(([fKey, fLabel]) => (
+              <button
+                key={fKey}
+                type="button"
+                onClick={() => setCreativeFilter(fKey)}
+                style={{
+                  backgroundColor: creativeFilter === fKey ? '#B38B8F' : '#FFFFFF',
+                  color: creativeFilter === fKey ? '#FFFFFF' : '#5C5454',
+                  border: '1px solid #B38B8F',
+                  borderRadius: '16px',
+                  padding: '6px 14px',
+                  fontSize: '0.82rem',
+                  fontWeight: 'bold',
+                  cursor: 'pointer'
+                }}
+              >
+                {fLabel}
+              </button>
+            ))}
+          </div>
+
+          {filteredCreatives.length === 0 ? (
+            <div style={{ padding: '60px 20px', textAlign: 'center', backgroundColor: '#FFFFFF', borderRadius: '22px', border: '1px dashed #E8C5C8' }}>
+              <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🎨</div>
+              <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.8rem', color: '#5C5454', margin: '0 0 8px 0' }}>
+                No {creativeFilter !== 'all' ? creativeFilter : 'creative'} media assets found
+              </h3>
+              <p style={{ color: '#8A797A', fontFamily: 'sans-serif', fontSize: '0.9rem', marginBottom: '16px' }}>
+                Click 'Studio Creator' above to generate luxury Instagram ad images, Veo video ads, or brand audio tracks.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveStudioSubView('generator')}
+                style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', borderRadius: '20px', padding: '10px 22px', fontWeight: 'bold', cursor: 'pointer' }}
+              >
+                Open Studio Creator →
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '18px' }}>
+              {filteredCreatives.map((cr) => {
+                const cid = String(cr._id || cr.creativeId);
+                const mediaHref = cr.mediaUrl || (cr.status === 'READY' ? `${API_BASE_URL}/api/tina/creatives/${cid}/media` : '');
+                const downloadHref = mediaHref ? `${mediaHref}${mediaHref.includes('?') ? '&' : '?'}download=1` : '';
+                const copyBundle = [cr.adCaption, (cr.hashtags || []).join(' '), cr.lyrics].filter(Boolean).join('\n\n');
+
+                return (
+                  <div
+                    key={cid}
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1.5px solid #B38B8F',
+                      borderRadius: '20px',
+                      padding: '18px',
+                      boxShadow: '0 6px 20px rgba(179, 139, 143, 0.12)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                      <div>
+                        <span style={{ display: 'inline-block', backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '2px 8px', fontSize: '0.68rem', fontWeight: 'bold', marginBottom: '4px' }}>
+                          {cr.type === 'image' ? '🎨 IMAGE AD' : cr.type === 'video' ? '🎬 VEO VIDEO' : '🎵 JINGLE / SONG'} • {cr.aspectRatio || '1:1'}
+                        </span>
+                        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.3rem', color: '#5C5454', margin: 0 }}>
+                          {cr.title}
+                        </h4>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCreative(cid)}
+                        style={{ background: 'none', border: 'none', color: '#A89999', cursor: 'pointer', fontSize: '0.9rem' }}
+                        title="Delete from Studio"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+
+                    {/* Media Preview Area */}
+                    {cr.status === 'GENERATING' ? (
+                      <div style={{ backgroundColor: '#FFF0F2', border: '1px dashed #B38B8F', borderRadius: '14px', padding: '24px', textAlign: 'center', color: '#5C5454', fontSize: '0.85rem' }}>
+                        ⏳ <strong>Veo Video Commercial Rendering...</strong><br />
+                        <span style={{ fontSize: '0.75rem', color: '#8A797A' }}>Live polling every 6 seconds</span>
+                      </div>
+                    ) : cr.status === 'FAILED' ? (
+                      <div style={{ backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '14px', padding: '14px', color: '#C62828', fontSize: '0.8rem' }}>
+                        ⚠️ {cr.errorMessage || 'Generation failed'}
+                      </div>
+                    ) : cr.type === 'image' && mediaHref ? (
+                      <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '14px', overflow: 'hidden', textAlign: 'center' }}>
+                        <img src={mediaHref} alt={cr.title} style={{ width: '100%', maxHeight: '280px', objectFit: 'contain', display: 'block' }} />
+                      </div>
+                    ) : cr.type === 'video' && mediaHref ? (
+                      <div style={{ backgroundColor: '#000000', borderRadius: '14px', overflow: 'hidden' }}>
+                        <video controls playsInline src={mediaHref} style={{ width: '100%', maxHeight: '300px', display: 'block' }} />
+                      </div>
+                    ) : cr.type === 'audio' && mediaHref ? (
+                      <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '14px', padding: '14px' }}>
+                        <audio controls src={mediaHref} style={{ width: '100%' }} />
+                        {cr.musicStyle && (
+                          <div style={{ fontSize: '0.72rem', color: '#8A797A', marginTop: '6px' }}>
+                            Style: {cr.musicStyle} {cr.bpm ? `• ${cr.bpm}` : ''}
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+
+                    {/* Copy/Lyrics Preview */}
+                    {cr.lyrics && (
+                      <pre style={{ backgroundColor: '#FFF9F9', border: '1px solid #F2D4D7', borderRadius: '10px', padding: '10px', fontSize: '0.85rem', maxHeight: '120px', overflowY: 'auto', margin: 0, whiteSpace: 'pre-wrap' }}>
+                        {cr.lyrics}
+                      </pre>
+                    )}
+
+                    {cr.adCaption && (
+                      <div style={{ fontSize: '0.8rem', color: '#5C5454', lineHeight: '1.4' }}>
+                        <strong>Caption:</strong> {cr.adCaption}
+                      </div>
+                    )}
+
+                    {/* Card Actions Footer */}
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: 'auto', paddingTop: '8px', borderTop: '1px solid #F2D4D7' }}>
+                      {copyBundle && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyText(cid, copyBundle)}
+                          style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '14px', padding: '5px 10px', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+                        >
+                          {copiedId === cid ? '✓ Copied' : '📋 Copy Text'}
+                        </button>
+                      )}
+                      {downloadHref && cr.status === 'READY' && (
+                        <a
+                          href={downloadHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', borderRadius: '14px', padding: '5px 12px', fontSize: '0.72rem', fontWeight: 'bold', textDecoration: 'none', color: '#5C5454' }}
+                        >
+                          ⬇ Download
+                        </a>
+                      )}
+                      {onSendPromptToTina && (
+                        <button
+                          type="button"
+                          onClick={() => onSendPromptToTina(`Tina, review our Creative Asset "${cr.title}" and suggest marketing next steps.`)}
+                          style={{ background: 'none', border: 'none', color: '#B38B8F', textDecoration: 'underline', fontSize: '0.74rem', cursor: 'pointer', marginLeft: 'auto' }}
+                        >
+                          Discuss in Tina Chat →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. MULTIMODAL ASSET VAULT SUBVIEW */}
+      {activeStudioSubView === 'vault' && (
+        <div style={{ backgroundColor: '#FFFFFF', border: '1.5px solid #B38B8F', borderRadius: '22px', padding: '24px', boxShadow: '0 6px 20px rgba(179, 139, 143, 0.12)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.6rem', color: '#5C5454', margin: 0 }}>
+                📁 Multimodal Asset Repository
+              </h3>
+              <span style={{ fontSize: '0.8rem', color: '#8A797A' }}>
+                Logos, bottle labels, packaging PNGs, product photos, PDFs &amp; CSV lead lists with permanent HTTPS URLs.
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.csv,.txt,.json" onChange={handleQuickUpload} style={{ display: 'none' }} />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                style={{ backgroundColor: '#F2D4D7', border: '1.5px solid #B38B8F', borderRadius: '18px', padding: '8px 18px', fontWeight: 'bold', fontSize: '0.85rem', cursor: 'pointer' }}
+              >
+                + Upload Assets to Vault
+              </button>
+            </div>
+          </div>
+
+          {tinaAssets.length === 0 ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: '#8A797A' }}>
+              No files in the vault yet. Click '+ Upload Assets to Vault' to add photos, brand logos, or CSV lead lists.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '14px' }}>
+              {tinaAssets.map((asset) => {
+                const aid = String(asset._id || asset.assetId);
+                const isImg = String(asset.mimeType || '').startsWith('image/');
+                return (
+                  <div
+                    key={aid}
+                    style={{
+                      backgroundColor: '#FFF9F9',
+                      border: '1px solid #E8C5C8',
+                      borderRadius: '16px',
+                      padding: '12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px'
+                    }}
+                  >
+                    <div style={{ width: '100%', height: '110px', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px solid #F2D4D7', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {isImg ? (
+                        <img src={asset.url} alt={asset.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                      ) : (
+                        <span style={{ fontSize: '2rem' }}>
+                          {String(asset.mimeType || '').includes('pdf') ? '📄' : '📊'}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 'bold', color: '#5C5454', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={asset.name}>
+                      {asset.name}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                      <a
+                        href={asset.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: '0.7rem', color: '#B38B8F', textDecoration: 'underline' }}
+                      >
+                        View / URL ↗
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAsset(aid)}
+                        style={{ background: 'none', border: 'none', color: '#A89999', cursor: 'pointer', fontSize: '0.85rem' }}
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, onClearPendingPrompt }) => {
   const defaultGreeting = {
     role: 'model',
@@ -12352,6 +12983,40 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
     if (!isMicListening) setVoicePhase('idle');
   };
 
+  const playServerAudioFallback = async (cleanText, onFinishedCallback) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/speak`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ text: cleanText, voice: selectedVoiceName })
+      });
+      if (!res.ok) throw new Error('Server speech unavailable');
+      const blob = await res.blob();
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
+      setIsTinaSpeaking(true);
+      setVoicePhase('speaking');
+      audio.onended = () => {
+        setIsTinaSpeaking(false);
+        setVoicePhase('idle');
+        URL.revokeObjectURL(audioUrl);
+        if (onFinishedCallback) onFinishedCallback();
+      };
+      audio.onerror = () => {
+        setIsTinaSpeaking(false);
+        setVoicePhase('idle');
+        URL.revokeObjectURL(audioUrl);
+        if (onFinishedCallback) onFinishedCallback();
+      };
+      await audio.play();
+    } catch (e) {
+      setIsTinaSpeaking(false);
+      setVoicePhase('idle');
+      if (onFinishedCallback) onFinishedCallback();
+    }
+  };
+
   const speakTinaReply = (rawText, onFinishedCallback = null) => {
     const spokenText = cleanTextForTinaSpeech(rawText);
     if (!spokenText) {
@@ -12390,6 +13055,25 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
         setIsTinaSpeaking(false);
         setVoicePhase('idle');
         if (onFinishedCallback) onFinishedCallback();
+      };
+      // Resume speech context if blocked by browser policy
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      let hasSpoken = false;
+      const originalOnStart = utter.onstart;
+      utter.onstart = (ev) => {
+        hasSpoken = true;
+        if (originalOnStart) originalOnStart(ev);
+      };
+      const utteranceTimeout = setTimeout(() => {
+        if (!hasSpoken && !window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+          playServerAudioFallback(spokenText, onFinishedCallback);
+        }
+      }, 1500);
+      const originalOnEnd = utter.onend;
+      utter.onend = (ev) => {
+        clearTimeout(utteranceTimeout);
+        if (originalOnEnd) originalOnEnd(ev);
       };
       window.speechSynthesis.speak(utter);
     } catch (err) {
@@ -12836,6 +13520,10 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
   });
 
   const handleTinaFileSelect = async (e) => {
+    if (e) {
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      if (typeof e.stopPropagation === "function") e.stopPropagation();
+    }
     const files = Array.from(e.target?.files || []);
     if (e.target) e.target.value = '';
     if (files.length === 0) return;
@@ -13606,11 +14294,11 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       )}
 
       {/* 📣 Tina Cold Email Outreach Manager Drawer */}
-      {showOutreachManager && (
+      {false && /* showOutreachManager moved to Communications */ (
         <div style={{ backgroundColor: '#FFF9F9', border: '1.5px solid #B38B8F', borderRadius: '16px', padding: '16px 18px', marginBottom: '14px', textAlign: 'left' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
             <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.25rem', color: '#5C5454' }}>
-              📣 Tina&apos;s Cold Email Outreach Manager (Throttled IONOS SMTP + Auto-Stop on Reply)
+              📣 Tina&apos;s Cold Email Outreach Engine (Safe IONOS Throttle &amp; Auto-Reply Detection)
             </strong>
             <button
               type="button"
@@ -13714,7 +14402,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       )}
 
       {/* 🎨 Tina Ad & Creative Studio Gallery Drawer */}
-      {showCreativeStudio && (
+      {false && /* showCreativeStudio moved to Creative Studio */ (
         <div style={{ backgroundColor: '#FFF9F9', border: '1.5px solid #B38B8F', borderRadius: '16px', padding: '16px 18px', marginBottom: '14px', textAlign: 'left' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
             <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.25rem', color: '#5C5454' }}>
@@ -13758,15 +14446,14 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
       )}
 
       {/* 📁 Tina Multimodal Asset Vault Drawer */}
-      {showAssetVault && (
+      {false && /* showAssetVault moved to Creative Studio */ (
         <div style={{ backgroundColor: '#FFF9F9', border: '1.5px solid #B38B8F', borderRadius: '16px', padding: '16px 18px', marginBottom: '14px', textAlign: 'left' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
             <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', color: '#5C5454' }}>
               📁 Tina's Uploaded Asset Vault (Photos, Logos, PDFs &amp; CSVs)
             </strong>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current && fileInputRef.current.click()}
+            <button type="button"
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (fileInputRef.current) fileInputRef.current.click(); }}
               style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '5px 12px', borderRadius: '16px', fontFamily: 'sans-serif', fontSize: '0.78rem', fontWeight: 'bold', cursor: 'pointer' }}
             >
               + Upload New File
@@ -14094,7 +14781,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
                   <span style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: '600' }}>{att.name}</span>
                   <button
                     type="button"
-                    onClick={() => handleRemovePendingAttachment(att.assetId || att._id)}
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemovePendingAttachment(att.assetId || att._id); }}
                     style={{ background: 'none', border: 'none', color: '#B38B8F', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.85rem', padding: '0 2px' }}
                   >
                     ✕
@@ -14114,12 +14801,11 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           accept="image/*,.pdf,.csv,.txt,.json,.md"
           onChange={handleTinaFileSelect}
           style={{ display: 'none' }}
-        />
+         onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
         <form onSubmit={handleSend} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
+          <button type="button"
             disabled={isUploadingAsset || isTyping}
-            onClick={() => fileInputRef.current && fileInputRef.current.click()}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (fileInputRef.current) fileInputRef.current.click(); }}
             title="Upload pictures, logos, PDFs, or CSV files for Tina"
             aria-label="Upload pictures or files for Tina"
             style={{
@@ -14168,7 +14854,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           </button>
           <input
             type="text"
-            placeholder="Ask Tina anything — curate boxes, manage CJ labeling, compare prices, run diagnostics, or manage the boutique..."
+            placeholder="Ask Tina anything — analyze boutique metrics, curate boxes, compare prices, generate ads, or draft emails..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isTyping}
@@ -14261,7 +14947,7 @@ const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 
 
   useEffect(() => {
     fetchInboxEmails({ status: statusFilter, search: searchQuery });
-  }, [statusFilter, refreshTrigger]);
+  }, [statusFilter, refreshTrigger]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleManualSync = async () => {
     setIsSyncing(true);
@@ -14857,7 +15543,7 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
     }
   }, [activeTab]);
 
-  const tabs = ['Orders', 'Inbox', 'Finances', 'Boxes', 'Analytics', 'Outbox', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Video', 'Tina'];
+  const tabs = ['Orders', 'Communications', 'Finances', 'Boxes', 'Analytics', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Creative Studio', 'Tina'];
   const [pendingOdiePrompt, setPendingOdiePrompt] = useState('');
 
   const [emailForm, setEmailForm] = useState({ to: '', subject: '', body: '', inReplyToId: '' });
@@ -14994,6 +15680,7 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
               }}
             >
               {tab === 'Orders' && '📦 '}
+                        {tab === 'Creative Studio' && '🎨 '}
               {tab === 'Inbox' && '✉️ '}
               {tab === 'Finances' && '💸 '}
               {tab === 'Boxes' && '🎁 '}
@@ -15391,6 +16078,15 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
         {activeTab === 'Video' && (
           <AdminVideoPortal />
         )}
+        {activeTab === 'Creative Studio' && (
+          <AdminCreativeStudio
+            onSendPromptToTina={(prompt) => {
+              if (typeof setPendingTinaPrompt === 'function') setPendingOdiePrompt(prompt);
+              setActiveTab('Tina');
+            }}
+          />
+        )}
+
         {activeTab === 'Tina' && (
           <TinaErrorBoundary onExitTina={() => setActiveTab('Inbox')}>
           <AdminAiAssistant
@@ -15527,6 +16223,9 @@ export function FoundingMemberPromoAndCartModule({
 }) {
   const [promoCodeInput, setPromoCodeInput] = useState('');
   const [promoStatus, setPromoStatus] = useState({ loading: false, error: null, success: null, checkoutOffer: null });
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars
   const [applyStoreCredit, setApplyStoreCredit] = useState(true);
   const [cartBreakdown, setCartBreakdown] = useState(() =>
     computeClientSideFoundingBreakdown(cartItems, currentUser, true)

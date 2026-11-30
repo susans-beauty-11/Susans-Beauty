@@ -24,10 +24,10 @@ android {
             if (propsFile.exists()) {
                 props.load(new FileInputStream(propsFile))
             }
-            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH") ?: props.getProperty("storeFile")
-            def ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: props.getProperty("storePassword")
-            def kAlias = System.getenv("ANDROID_KEY_ALIAS") ?: props.getProperty("keyAlias")
-            def kPass  = System.getenv("ANDROID_KEY_PASSWORD") ?: props.getProperty("keyPassword")
+            def ksPath = (System.getenv("ANDROID_KEYSTORE_PATH") ?: props.getProperty("storeFile") ?: "").trim()
+            def ksPass = (System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: props.getProperty("storePassword") ?: "").trim()
+            def kAlias = (System.getenv("ANDROID_KEY_ALIAS") ?: props.getProperty("keyAlias") ?: "").trim()
+            def kPass  = (System.getenv("ANDROID_KEY_PASSWORD") ?: props.getProperty("keyPassword") ?: "").trim()
             if (ksPath && ksPass && kAlias && kPass) {
                 storeFile file(ksPath)
                 storePassword ksPass
@@ -36,6 +36,7 @@ android {
             }
         }
     }
+    // SBC-ANDROID-RELEASE-SIGNING-END
     buildTypes {
         release {
             signingConfig signingConfigs.release

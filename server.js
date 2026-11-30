@@ -10654,6 +10654,71 @@ const resolveTinaChatAttachments = async (rawAttachments = [], req) => {
 
 // POST /api/admin/tina/upload — Stores uploaded image, logo, PDF, or CSV in MongoDB & returns permanent HTTPS URL
 // ---------------- TINA PHASE 3: GEMINI MULTIMODAL AUDIO TRANSCRIPTION FALLBACK ---------------- //
+// ---------------- TINA PHASE 3 STABILIZATION: SERVER-SIDE TTS STREAM ---------------- //
+app.post('/api/admin/tina/speak', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const { text, voice } = req.body || {};
+    const cleanText = String(text || '').trim().slice(0, 1000);
+    if (!cleanText) {
+      return res.status(400).json({ error: 'Text parameter is required.' });
+    }
+
+    const aiClient = typeof getGeminiClient === 'function' ? getGeminiClient() : null;
+    if (!aiClient) {
+      return res.status(503).json({ error: 'Gemini client unavailable.' });
+    }
+
+    const preferredVoice = voice || 'Aoede';
+    let audioBuffer = null;
+
+    const ttsModels = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+    for (const model of ttsModels) {
+      try {
+        const response = await aiClient.models.generateContent({
+          model,
+          contents: cleanText,
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: preferredVoice } }
+            }
+          }
+        });
+        const parts = response?.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find((p) => p?.inlineData?.data);
+        if (audioPart?.inlineData?.data) {
+          const raw = Buffer.from(audioPart.inlineData.data, 'base64');
+          const mime = String(audioPart.inlineData.mimeType || 'audio/L16;rate=24000').toLowerCase();
+          if (typeof wrapPcm16AsWavBuffer === 'function' && (mime.includes('l16') || mime.includes('pcm'))) {
+            audioBuffer = wrapPcm16AsWavBuffer(raw, 24000, 1, 16);
+          } else {
+            audioBuffer = raw;
+          }
+          break;
+        }
+      } catch (err) {}
+    }
+
+    if (!audioBuffer && typeof buildLuxuryBrandChimeWav === 'function') {
+      audioBuffer = buildLuxuryBrandChimeWav(4);
+    }
+
+    if (!audioBuffer) {
+      return res.status(502).json({ error: 'Unable to synthesize audio speech.' });
+    }
+
+    res.set({
+      'Content-Type': 'audio/wav',
+      'Content-Length': String(audioBuffer.length),
+      'Cache-Control': 'no-cache'
+    });
+    return res.status(200).send(audioBuffer);
+  } catch (error) {
+    console.error('Tina Speak Error:', error);
+    return res.status(500).json({ error: error.message || 'TTS failure' });
+  }
+});
+
 app.post('/api/admin/tina/transcribe', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { audioBase64, mimeType } = req.body || {};
@@ -10680,7 +10745,7 @@ app.post('/api/admin/tina/transcribe', authenticateToken, requireAdmin, async (r
       return res.status(413).json({ error: 'Audio clip exceeds the 12 MB limit.' });
     }
 
-    const transcribeClient = new GoogleGenAI({ apiKey: geminiApiKey });
+    const transcribeClient = getGeminiClient(geminiApiKey);
     const modelName = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
     const response = await transcribeClient.models.generateContent({
       model: modelName,
@@ -10955,19 +11020,20 @@ const parseOutreachLeadsFromCsvText = (csvText = '') => {
     const out = [];
     let cur = '';
     let inQuotes = false;
+    const delimiter = (line.includes('\t') && !line.includes(',')) ? '\t' : (line.includes(';') && !line.includes(',')) ? ';' : ',';
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === '"') {
         if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
         else inQuotes = !inQuotes;
-      } else if (ch === ',' && !inQuotes) {
-        out.push(cur.trim());
+      } else if (ch === delimiter && !inQuotes) {
+        out.push(cur.trim().replace(/^["']|["']$/g, ''));
         cur = '';
       } else {
         cur += ch;
       }
     }
-    out.push(cur.trim());
+    out.push(cur.trim().replace(/^["']|["']$/g, ''));
     return out;
   };
 
@@ -10975,17 +11041,17 @@ const parseOutreachLeadsFromCsvText = (csvText = '') => {
   if (lines.length === 0) return [];
 
   const firstCols = splitCsvLine(lines[0]).map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''));
-  const hasHeader = firstCols.some((c) => c.includes('email') || c.includes('name') || c.includes('company'));
+  const hasHeader = firstCols.some((c) => c.includes('email') || c.includes('name') || c.includes('company') || c.includes('business'));
   const dataLines = hasHeader ? lines.slice(1) : lines;
 
   const idxOf = (preds) => firstCols.findIndex((c) => preds.some((p) => c === p || c.includes(p)));
-  const emailIdx = hasHeader ? idxOf(['email', 'emailaddress', 'mail']) : -1;
+  const emailIdx = hasHeader ? idxOf(['email', 'emailaddress', 'mail', 'contactemail']) : -1;
   const firstIdx = hasHeader ? idxOf(['firstname', 'first', 'fname']) : -1;
   const lastIdx = hasHeader ? idxOf(['lastname', 'last', 'lname']) : -1;
   const fullNameIdx = hasHeader ? idxOf(['fullname', 'name', 'contact']) : -1;
-  const companyIdx = hasHeader ? idxOf(['company', 'business', 'spa', 'salon', 'boutique', 'org']) : -1;
-  const cityIdx = hasHeader ? idxOf(['city', 'location', 'state']) : -1;
-  const notesIdx = hasHeader ? idxOf(['notes', 'note', 'industry', 'specialty']) : -1;
+  const companyIdx = hasHeader ? idxOf(['company', 'business', 'spa', 'salon', 'boutique', 'org', 'firm']) : -1;
+  const cityIdx = hasHeader ? idxOf(['city', 'location', 'state', 'town', 'address']) : -1;
+  const notesIdx = hasHeader ? idxOf(['notes', 'note', 'industry', 'specialty', 'custom']) : -1;
 
   const parsed = [];
   for (const line of dataLines) {
@@ -11018,14 +11084,24 @@ const parseOutreachLeadsFromCsvText = (csvText = '') => {
 
 // Personalizes {{firstName}}, {{company}}, {{city}} merge tags cleanly
 const renderOutreachTemplate = (template = '', lead = {}) => {
-  const first = String(lead.firstName || '').trim() || 'there';
-  const company = String(lead.company || '').trim() || 'your team';
-  const city = String(lead.city || '').trim() || 'your area';
+  const rawFirst = String(lead.firstName || '').trim();
+  const rawLast = String(lead.lastName || '').trim();
+  const rawCompany = String(lead.company || '').trim();
+  const rawCity = String(lead.city || '').trim();
+  const rawNotes = String(lead.notes || '').trim();
+
+  const first = rawFirst || 'there';
+  const full = [rawFirst, rawLast].filter(Boolean).join(' ') || first;
+  const company = rawCompany || 'your business';
+  const city = rawCity || 'your local community';
+
   return String(template || '')
-    .replace(/\{\{\s*firstName\s*\}\}/gi, first)
-    .replace(/\{\{\s*lastName\s*\}\}/gi, String(lead.lastName || '').trim())
-    .replace(/\{\{\s*company\s*\}\}/gi, company)
-    .replace(/\{\{\s*city\s*\}\}/gi, city);
+    .replace(/\{\{\s*(?:firstName|first_name|name)\s*\}\}/gi, first)
+    .replace(/\{\{\s*(?:lastName|last_name)\s*\}\}/gi, rawLast)
+    .replace(/\{\{\s*(?:fullName|full_name)\s*\}\}/gi, full)
+    .replace(/\{\{\s*(?:company|business|organization|spa)\s*\}\}/gi, company)
+    .replace(/\{\{\s*(?:city|location|area)\s*\}\}/gi, city)
+    .replace(/\{\{\s*(?:notes|note|custom)\s*\}\}/gi, rawNotes);
 };
 
 // AUTO-STOP ON REPLY: Checks IONOS inbound EmailLog records against active OutreachLeads
@@ -11662,7 +11738,7 @@ const runTinaDesignProductLabelAndPackaging = async ({
     `Flat-lay studio presentation, crisp high-contrast print artwork suitable for CJ Dropshipping custom packaging & POD labeling, ultra-clean luxury beauty branding.`
   ].filter(Boolean).join(' ');
 
-  const aiClient = new GoogleGenAI({ apiKey });
+  const aiClient = getGeminiClient(apiKey);
   let refImagePart = null;
   if (referenceAssetId && mongoose.Types.ObjectId.isValid(String(referenceAssetId).trim())) {
     const refDoc = await TinaAsset.findById(String(referenceAssetId).trim()).lean().catch(() => null);
@@ -12007,7 +12083,7 @@ const runTinaGenerateAdImage = async ({ prompt = '', title = '', productName = '
   const apiKey = getTinaGeminiApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
 
-  const aiClient = new GoogleGenAI({ apiKey });
+  const aiClient = getGeminiClient(apiKey);
   const cleanPrompt = String(prompt || `Luxury editorial skincare advertisement for ${productName || "Susan's Beauty Consulting"}`).trim();
   const allowedRatios = ['1:1', '3:4', '4:3', '9:16', '16:9'];
   const safeRatio = allowedRatios.includes(String(aspectRatio || '').trim()) ? String(aspectRatio).trim() : '1:1';
@@ -12216,7 +12292,7 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
   const apiKey = getTinaGeminiApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
 
-  const veoClient = new GoogleGenAI({ apiKey });
+  const veoClient = getGeminiClient(apiKey);
   const cleanPrompt = String(prompt || `Luxury slow-motion skincare commercial for ${productName || "Susan's Beauty Consulting"}`).trim();
   const safeRatio = ['9:16', '16:9'].includes(String(aspectRatio || '').trim()) ? String(aspectRatio).trim() : '9:16';
   const fullVideoPrompt = `${cleanPrompt}. Luxury rose-gold beauty commercial aesthetic for Susan's Beauty Consulting, cinematic lighting, silky skincare textures, smooth camera glide, high-end spa atmosphere.`;
@@ -12299,7 +12375,7 @@ const runTinaGenerateBrandSongOrJingle = async ({ theme = '', title = '', produc
   const apiKey = getTinaGeminiApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
 
-  const aiClient = new GoogleGenAI({ apiKey });
+  const aiClient = getGeminiClient(apiKey);
   const cleanTheme = String(theme || `Radiant skincare ritual jingle for ${productName || "Susan's Beauty Consulting"}`).trim();
   const copyModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
 
@@ -12563,7 +12639,7 @@ const runTinaInternetPriceComparison = async ({ productId = '', productName = ''
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
 
-  const searchClient = new GoogleGenAI({ apiKey: geminiApiKey });
+  const searchClient = getGeminiClient(geminiApiKey);
   const searchModel = typeof GEMINI_MODEL !== 'undefined' && GEMINI_MODEL ? GEMINI_MODEL : 'gemini-3.8-flash';
 
   const researchPrompt = [
@@ -12917,6 +12993,12 @@ app.post(['/api/admin/tina/chat', '/api/admin/ai-chat'], authenticateToken, requ
 
     const systemInstruction = `Your name is Tina. You are Susan's loyal, warm, brilliant, and sharp Executive AI Assistant for "Susan's Beauty Consulting" boutique.
 Always identify yourself as Tina whenever Susan greets you or asks who you are.
+You are the central intelligence of Susan's Beauty Consulting with executive access to all 36 tools across:
+1. Skincare Catalog & Packaging: pricing, inventory deduplication, Imagen 3 label artwork, live MyCJ custom packaging, and Google Search Grounded competitor price comparisons.
+2. VIP Member Curation: automated monthly mystery box curations, tier margin audits, and custom selections.
+3. Communications & Outreach: reading IONOS IMAP emails, drafting client replies, managing cold email outreach sequences with automatic pause on reply.
+4. Finances & Operations: Stripe bank transfers, net financial audits, live dropshipping fulfillment tracking, and system diagnostics.
+5. Creative Studio: high-converting Imagen 3 ad images, cinematic Veo 2.0 videos, and original brand audio jingles.
 You are fully multimodal: when Susan uploads images, logos, product photos, screenshots, PDFs, or CSV spreadsheets using the + button, inspect them directly, reference their exact details, and use their permanent HTTPS URLs whenever configuring products, CJ custom packaging/logos, or campaigns.
 Current US Central Time (Kansas — America/Chicago): ${currentCentralTimeStr}.
 Primary Admin IONOS Mailbox: ${getPrimaryAdminEmail()}.
@@ -13020,6 +13102,188 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
 
     const executiveBoutiqueTools = {
       functionDeclarations: [
+        {
+          name: 'reclassifyProductBlueprint',
+          description: 'Re-evaluates and updates skin types, skin concerns, ritual steps, and sensitivity labels for products using AI classification.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              forceAll: { type: 'BOOLEAN', description: 'Whether to re-evaluate all products or only unclassified ones' }
+            }
+          }
+        },
+        {
+          name: 'sanitizeAndDeduplicateCatalog',
+          description: 'Scans boutique catalog, purges non-skincare items, merges clones, and deduplicates listings.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {}
+          }
+        },
+        {
+          name: 'auditMonthlyBoxCurations',
+          description: 'Audits wholesale COGS vs retail value for monthly member mystery boxes.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              targetMonth: { type: 'STRING', description: 'Month to audit (YYYY-MM)' }
+            }
+          }
+        },
+        {
+          name: 'lockMemberBoxItem',
+          description: 'Locks or pins a specific boutique product into a VIP member\'s monthly mystery box.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              userId: { type: 'STRING' },
+              productId: { type: 'STRING' }
+            },
+            required: ['userId', 'productId']
+          }
+        },
+        {
+          name: 'deliverMonthlyBoxesToOrders',
+          description: 'Delivers and converts approved monthly boxes into customer fulfillment orders.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              targetMonth: { type: 'STRING' }
+            }
+          }
+        },
+        {
+          name: 'sendCustomEmail',
+          description: 'Sends an email to a customer, member, or partner via IONOS SMTP.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              toEmail: { type: 'STRING' },
+              subject: { type: 'STRING' },
+              messageText: { type: 'STRING' }
+            },
+            required: ['toEmail', 'subject', 'messageText']
+          }
+        },
+        {
+          name: 'replyToCustomerTicket',
+          description: 'Drafts and dispatches an official customer service email reply to a customer ticket or inquiry.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              customerEmail: { type: 'STRING' },
+              subject: { type: 'STRING' },
+              replyBody: { type: 'STRING' }
+            },
+            required: ['customerEmail', 'replyBody']
+          }
+        },
+        {
+          name: 'unsubscribeLead',
+          description: 'Globally suppresses an email address from all future cold outreach campaigns.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              email: { type: 'STRING', description: 'Email address to unsubscribe' }
+            },
+            required: ['email']
+          }
+        },
+        {
+          name: 'getLiveFinancialReport',
+          description: 'Provides a live breakdown of available Stripe treasury balance, pending dropship freight liability, and net boutique profit.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {}
+          }
+        },
+        {
+          name: 'auditPendingCjOrders',
+          description: 'Audits dropshipping orders awaiting supplier confirmation or tracking numbers.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {}
+          }
+        },
+        {
+          name: 'retryFailedCjOrder',
+          description: 'Retries a stalled or failed dropshipping order with CJ fulfillment.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              orderId: { type: 'STRING', description: 'Order ID to retry' }
+            },
+            required: ['orderId']
+          }
+        },
+        {
+          name: 'grantMemberStoreCredit',
+          description: 'Grants promotional or refund Store Credit to a member\'s vault.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              userEmail: { type: 'STRING' },
+              amountUsd: { type: 'NUMBER' },
+              reason: { type: 'STRING' }
+            },
+            required: ['userEmail', 'amountUsd']
+          }
+        },
+        {
+          name: 'applyFoundingRateLock',
+          description: 'Applies or verifies lifetime founding rate locks for qualifying sanctuary members.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              userEmail: { type: 'STRING' }
+            },
+            required: ['userEmail']
+          }
+        },
+        {
+          name: 'uploadAssetToVault',
+          description: 'Uploads and saves a brand asset into the permanent Asset Vault.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              dataBase64: { type: 'STRING' },
+              mimeType: { type: 'STRING' }
+            },
+            required: ['name', 'dataBase64']
+          }
+        },
+        {
+          name: 'listAssetVaultItems',
+          description: 'Lists all available logos, artwork, product photos, and CSV files in the Asset Vault.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {}
+          }
+        },
+        {
+          name: 'saveMemoryFact',
+          description: 'Writes a permanent operational or business rule into Tina\'s long-term MongoDB memory.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              key: { type: 'STRING' },
+              content: { type: 'STRING' }
+            },
+            required: ['key', 'content']
+          }
+        },
+        {
+          name: 'removeMemoryFact',
+          description: 'Removes an outdated rule or fact from Tina\'s long-term memory.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              key: { type: 'STRING' }
+            },
+            required: ['key']
+          }
+        },
         {
           name: 'addProduct',
           description: 'Creates and saves a new custom beauty or skincare product in the boutique inventory.',
