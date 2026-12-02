@@ -25115,47 +25115,10 @@ function App() {
                                           + Add to Ritual Bag
                                         </button>
                                       </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p style={{ margin: 0, color: '#8A797A', fontStyle: 'italic', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.1rem' }}>
-                                  Curated Sanctuary Boutique Order
-                                </p>
-                              )}
-
-                              {/* Shipping Address & Tracking Row */}
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '14px', paddingTop: '6px' }}>
-                                <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '14px 18px' }}>
-                                  <div style={{ fontSize: '0.75rem', fontFamily: 'sans-serif', color: '#B38B8F', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '5px' }}>
-                                    📍 Shipping Destination
-                                  </div>
-                                  {hasShipAddr ? (
-                                    <div style={{ fontSize: '0.9rem', fontFamily: 'sans-serif', color: '#5C5454', lineHeight: '1.5' }}>
-                                      {shipAddr.name && <div style={{ fontWeight: 'bold' }}>{shipAddr.name}</div>}
-                                      <div>
-                                        {shipAddr.address_1}
-                                        {shipAddr.address_2 ? `, ${shipAddr.address_2}` : ''}
-                                      </div>
-                                      <div>
-                                        {[shipAddr.city, shipAddr.state, shipAddr.postcode].filter(Boolean).join(', ')}
-                                        {shipAddr.country ? ` (${shipAddr.country})` : ''}
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div style={{ fontSize: '0.88rem', fontFamily: 'sans-serif', color: '#8A797A', fontStyle: 'italic' }}>
-                                      Saved Sanctuary Member Address ({order.customerEmail || userDetails.email || 'On File'})
-                                    </div>
-                                  )}
-                                </div>
-
-                                <div style={{ backgroundColor: (order.tracking_code || order.trackingNumber) ? '#F4F0FF' : '#FFF9F9', border: (order.tracking_code || order.trackingNumber) ? '1.5px solid #D1C4E9' : '1px solid #E8C5C8', borderRadius: '12px', padding: '14px 18px' }}>
-                                  <div style={{ fontSize: '0.75rem', fontFamily: 'sans-serif', color: (order.tracking_code || order.trackingNumber) ? '#5E35B1' : '#B38B8F', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '5px' }}>
-                                    🚚 Live Courier &amp; Package Tracking
-                                  </div>
+                                    
                       {/* Member Order Cancel & Refund Action with Shipping Lock */}
                       {(() => {
-                        const _ord = order || {};
+                        const _ord = item || {};
                         const _status = String(_ord.status || '').toUpperCase();
                         const _hasShipped = _status === 'SHIPPED' || _status === 'DELIVERED' || Boolean(_ord.trackingNumber && String(_ord.trackingNumber).trim().length > 3);
                         const _isCancelled = _status === 'CANCELLED';
@@ -25213,8 +25176,45 @@ function App() {
                             )}
                           </div>
                         );
-                      })()}
-                                                        {(order.tracking_code || order.trackingNumber) ? (
+                      })()}</div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p style={{ margin: 0, color: '#8A797A', fontStyle: 'italic', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.1rem' }}>
+                                  Curated Sanctuary Boutique Order
+                                </p>
+                              )}
+
+                              {/* Shipping Address & Tracking Row */}
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '14px', paddingTop: '6px' }}>
+                                <div style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '12px', padding: '14px 18px' }}>
+                                  <div style={{ fontSize: '0.75rem', fontFamily: 'sans-serif', color: '#B38B8F', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '5px' }}>
+                                    📍 Shipping Destination
+                                  </div>
+                                  {hasShipAddr ? (
+                                    <div style={{ fontSize: '0.9rem', fontFamily: 'sans-serif', color: '#5C5454', lineHeight: '1.5' }}>
+                                      {shipAddr.name && <div style={{ fontWeight: 'bold' }}>{shipAddr.name}</div>}
+                                      <div>
+                                        {shipAddr.address_1}
+                                        {shipAddr.address_2 ? `, ${shipAddr.address_2}` : ''}
+                                      </div>
+                                      <div>
+                                        {[shipAddr.city, shipAddr.state, shipAddr.postcode].filter(Boolean).join(', ')}
+                                        {shipAddr.country ? ` (${shipAddr.country})` : ''}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div style={{ fontSize: '0.88rem', fontFamily: 'sans-serif', color: '#8A797A', fontStyle: 'italic' }}>
+                                      Saved Sanctuary Member Address ({order.customerEmail || userDetails.email || 'On File'})
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div style={{ backgroundColor: (order.tracking_code || order.trackingNumber) ? '#F4F0FF' : '#FFF9F9', border: (order.tracking_code || order.trackingNumber) ? '1.5px solid #D1C4E9' : '1px solid #E8C5C8', borderRadius: '12px', padding: '14px 18px' }}>
+                                  <div style={{ fontSize: '0.75rem', fontFamily: 'sans-serif', color: (order.tracking_code || order.trackingNumber) ? '#5E35B1' : '#B38B8F', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '5px' }}>
+                                    🚚 Live Courier &amp; Package Tracking
+                                  </div>
+                                                                              {(order.tracking_code || order.trackingNumber) ? (
                                     <div>
                                       <div style={{ fontSize: '0.84rem', fontFamily: 'sans-serif', color: '#5C5454', marginBottom: '6px' }}>
                                         Carrier: <strong>{order.logisticName || order.carrier || 'Express Sanctuary Courier'}</strong>
