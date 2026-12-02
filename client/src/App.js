@@ -19410,8 +19410,10 @@ function App() {
       if (res.ok) {
         setCustomerCancelNotice(data.message || '✓ Order cancelled and refund requested.');
         setCustomerConfirmCancelId('');
-        if (typeof fetchDashboardData === 'function') fetchDashboardData();
-        if (typeof fetchOrders === 'function') fetchOrders();
+        if (typeof window !== 'undefined') {
+          if (typeof window.fetchDashboardData === 'function') window.fetchDashboardData();
+          if (typeof window.fetchOrders === 'function') window.fetchOrders();
+        }
       } else {
         setCustomerCancelNotice(`⚠️ ${data.error || 'Failed to cancel order.'}`);
       }
@@ -25212,7 +25214,7 @@ function App() {
                           </div>
                         );
                       })()}
-                                  {(order.tracking_code || order.trackingNumber) ? (
+                                                        {(order.tracking_code || order.trackingNumber) ? (
                                     <div>
                                       <div style={{ fontSize: '0.84rem', fontFamily: 'sans-serif', color: '#5C5454', marginBottom: '6px' }}>
                                         Carrier: <strong>{order.logisticName || order.carrier || 'Express Sanctuary Courier'}</strong>
