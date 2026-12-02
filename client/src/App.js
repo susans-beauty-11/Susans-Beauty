@@ -24832,6 +24832,12 @@ function App() {
               {/* 5. ORDER HISTORY TAB */}
               {activeMemberTab === 'Order History' && (
                 <div style={{ animation: 'fadeIn 0.5s ease', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {customerCancelNotice && (
+              <div style={{ backgroundColor: '#FFF0F2', border: '1.5px solid #B38B8F', color: '#5C5454', padding: '10px 16px', borderRadius: '14px', marginBottom: '14px', fontFamily: 'sans-serif', fontSize: '0.86rem', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>{customerCancelNotice}</span>
+                <button type="button" onClick={() => setCustomerCancelNotice('')} style={{ background: 'none', border: 'none', color: '#8A797A', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
+              </div>
+            )}
                   <div style={{ backgroundColor: '#FFFFFF', padding: '28px 32px', borderRadius: '18px', border: '1px solid #E8C5C8', boxShadow: '0 6px 20px rgba(232, 197, 200, 0.14)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                       <span style={{ display: 'inline-block', backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #E8C5C8', borderRadius: '14px', padding: '3px 12px', fontSize: '0.76rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginBottom: '8px' }}>
@@ -26371,7 +26377,67 @@ function App() {
               )}
 
             </div>
-          </div>
+          
+                      {/* Customer Cancel & Refund Action with Shipping Lock */}
+                      {(() => {
+                        const _status = String(order.status || '').toUpperCase();
+                        const _hasShipped = _status === 'SHIPPED' || _status === 'DELIVERED' || Boolean(order.trackingNumber && String(order.trackingNumber).trim().length > 3);
+                        const _isCancelled = _status === 'CANCELLED';
+                        if (_isCancelled) {
+                          return (
+                            <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E8C5C8', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ backgroundColor: '#FFF5F5', color: '#C62828', border: '1px solid #FFCDD2', borderRadius: '12px', padding: '3px 9px', fontSize: '0.74rem', fontWeight: 'bold' }}>
+                                🚫 CANCELLED &amp; REFUNDED
+                              </span>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E8C5C8', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            {_hasShipped ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <button
+                                  type="button"
+                                  disabled={true}
+                                  title="Order has already shipped and can no longer be self-cancelled."
+                                  style={{ backgroundColor: '#F0ECEC', color: '#9E9494', border: '1px solid #D6CECE', borderRadius: '14px', padding: '6px 12px', fontSize: '0.74rem', fontWeight: 'bold', cursor: 'not-allowed' }}
+                                >
+                                  🔒 Shipped (Cancellation Closed)
+                                </button>
+                                <span style={{ fontSize: '0.7rem', color: '#8A797A', fontStyle: 'italic' }}>
+                                  Dispatched with tracking — contact Susan for delivery support.
+                                </span>
+                              </div>
+                            ) : customerConfirmCancelId === order._id ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '14px', padding: '6px 12px', fontSize: '0.76rem', color: '#C62828' }}>
+                                <strong>Cancel order &amp; receive full refund?</strong>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCustomerCancelOrder(order._id)}
+                                  style={{ backgroundColor: '#C62828', color: '#FFFFFF', border: 'none', borderRadius: '10px', padding: '4px 10px', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+                                >
+                                  Yes, Cancel &amp; Refund
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setCustomerConfirmCancelId('')}
+                                  style={{ backgroundColor: '#FFFFFF', color: '#5C5454', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '4px 10px', fontSize: '0.72rem', cursor: 'pointer' }}
+                                >
+                                  Keep Order
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setCustomerConfirmCancelId(order._id)}
+                                style={{ backgroundColor: '#FFF9F9', border: '1px solid #B38B8F', color: '#5C5454', borderRadius: '14px', padding: '6px 12px', fontSize: '0.74rem', fontWeight: 'bold', cursor: 'pointer' }}
+                              >
+                                🚫 Cancel &amp; Request Refund
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}</div>
         )}
 
         {step === 6 && (
