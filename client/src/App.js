@@ -19397,6 +19397,29 @@ const SanctuaryAppDownloadCard = () => {
 // === SBC-APP-DOWNLOAD-UI-END ===
 
 function App() {
+  const [customerCancelNotice, setCustomerCancelNotice] = useState('');
+  const [customerConfirmCancelId, setCustomerConfirmCancelId] = useState('');
+  const handleCustomerCancelOrder = async (orderId) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setCustomerCancelNotice(data.message || '✓ Order cancelled and refund requested.');
+        setCustomerConfirmCancelId('');
+        if (typeof fetchDashboardData === 'function') fetchDashboardData();
+        if (typeof fetchOrders === 'function') fetchOrders();
+      } else {
+        setCustomerCancelNotice(`⚠️ ${data.error || 'Failed to cancel order.'}`);
+      }
+    } catch (e) {
+      setCustomerCancelNotice('⚠️ Network error cancelling order.');
+    }
+  };
+
   const [spotsRemaining, setSpotsRemaining] = useState(14);
   const [recentActivity, setRecentActivity] = useState(
     'Sarah M. just claimed a Luminary VIP Founding Spot • 4 mins ago'
@@ -25128,6 +25151,67 @@ function App() {
                                   <div style={{ fontSize: '0.75rem', fontFamily: 'sans-serif', color: (order.tracking_code || order.trackingNumber) ? '#5E35B1' : '#B38B8F', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '5px' }}>
                                     🚚 Live Courier &amp; Package Tracking
                                   </div>
+                      {/* Member Order Cancel & Refund Action with Shipping Lock */}
+                      {(() => {
+                        const _ord = order || {};
+                        const _status = String(_ord.status || '').toUpperCase();
+                        const _hasShipped = _status === 'SHIPPED' || _status === 'DELIVERED' || Boolean(_ord.trackingNumber && String(_ord.trackingNumber).trim().length > 3);
+                        const _isCancelled = _status === 'CANCELLED';
+                        if (_isCancelled) {
+                          return (
+                            <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E8C5C8', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ backgroundColor: '#FFF5F5', color: '#C62828', border: '1px solid #FFCDD2', borderRadius: '12px', padding: '3px 9px', fontSize: '0.74rem', fontWeight: 'bold' }}>
+                                🚫 CANCELLED &amp; REFUNDED
+                              </span>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E8C5C8', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            {_hasShipped ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <button
+                                  type="button"
+                                  disabled={true}
+                                  title="Order has already shipped and can no longer be self-cancelled."
+                                  style={{ backgroundColor: '#F0ECEC', color: '#9E9494', border: '1px solid #D6CECE', borderRadius: '14px', padding: '6px 12px', fontSize: '0.74rem', fontWeight: 'bold', cursor: 'not-allowed' }}
+                                >
+                                  🔒 Shipped (Cancellation Closed)
+                                </button>
+                                <span style={{ fontSize: '0.7rem', color: '#8A797A', fontStyle: 'italic' }}>
+                                  Dispatched with tracking — contact Susan for returns support.
+                                </span>
+                              </div>
+                            ) : customerConfirmCancelId === _ord._id ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '14px', padding: '6px 12px', fontSize: '0.76rem', color: '#C62828' }}>
+                                <strong>Cancel order &amp; request full refund?</strong>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCustomerCancelOrder(_ord._id)}
+                                  style={{ backgroundColor: '#C62828', color: '#FFFFFF', border: 'none', borderRadius: '10px', padding: '4px 10px', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+                                >
+                                  Yes, Cancel &amp; Refund
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setCustomerConfirmCancelId('')}
+                                  style={{ backgroundColor: '#FFFFFF', color: '#5C5454', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '4px 10px', fontSize: '0.72rem', cursor: 'pointer' }}
+                                >
+                                  Keep Order
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setCustomerConfirmCancelId(_ord._id)}
+                                style={{ backgroundColor: '#FFF9F9', border: '1px solid #B38B8F', color: '#5C5454', borderRadius: '14px', padding: '6px 12px', fontSize: '0.74rem', fontWeight: 'bold', cursor: 'pointer' }}
+                              >
+                                🚫 Cancel &amp; Request Refund
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
                                   {(order.tracking_code || order.trackingNumber) ? (
                                     <div>
                                       <div style={{ fontSize: '0.84rem', fontFamily: 'sans-serif', color: '#5C5454', marginBottom: '6px' }}>
