@@ -15738,7 +15738,67 @@ const AdminColdOutreachPanel = ({ onCreateWithTina, onDraftReplyWithTina }) => {
   );
 };
 
+// Embedded AdminInbox Workspace
+const AdminInbox = ({ inboxItems = [], onRefresh, onAskOdie }) => {
+  return (
+    <div style={{ backgroundColor: "#FFFFFF", padding: "20px", borderRadius: "18px", border: "1.5px solid #B38B8F", textAlign: "left" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
+        <div>
+          <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "1.5rem", color: "#5C5454", margin: 0 }}>📥 Inbound Email Inbox</h4>
+          <span style={{ fontSize: "0.8rem", color: "#8A797A" }}>Synced directly with your IONOS IMAP server (Susan.Coke@SusansBeautyConsulting.com)</span>
+        </div>
+        {onRefresh && (
+          <button type="button" onClick={onRefresh} style={{ backgroundColor: "#F2D4D7", border: "1px solid #B38B8F", color: "#5C5454", padding: "7px 16px", borderRadius: "18px", fontWeight: "bold", fontSize: "0.82rem", cursor: "pointer" }}>
+            🔄 Sync Inbox
+          </button>
+        )}
+      </div>
+      {Array.isArray(inboxItems) && inboxItems.length > 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {inboxItems.map((item, idx) => (
+            <div key={item._id || idx} style={{ backgroundColor: "#FFF9F9", border: "1px solid #E8C5C8", borderRadius: "12px", padding: "12px 14px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <strong style={{ color: "#5C5454", fontSize: "0.95rem" }}>{item.from || item.senderEmail || "Customer"}</strong>
+                <span style={{ fontSize: "0.75rem", color: "#8A797A" }}>{item.receivedAt ? new Date(item.receivedAt).toLocaleString() : ""}</span>
+              </div>
+              <div style={{ fontWeight: "600", color: "#B38B8F", fontSize: "0.9rem", margin: "4px 0" }}>{item.subject || "(No Subject)"}</div>
+              <p style={{ margin: "4px 0 8px 0", fontSize: "0.85rem", color: "#736A6A", lineHeight: "1.4" }}>{String(item.snippet || item.textBody || item.body || "").slice(0, 220)}</p>
+              {onAskOdie && (
+                <button type="button" onClick={() => onAskOdie(`Tina, draft a response to this email from ${item.from || item.senderEmail}: "${item.subject}"`)} style={{ background: "none", border: "1px solid #B38B8F", color: "#B38B8F", borderRadius: "12px", padding: "3px 10px", fontSize: "0.74rem", fontWeight: "bold", cursor: "pointer" }}>
+                  ✨ Reply with Tina
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ padding: "36px", textAlign: "center", color: "#8A797A", backgroundColor: "#FFF9F9", borderRadius: "14px", border: "1px dashed #E8C5C8" }}>
+          No new emails in your IONOS inbox. Click &quot;Sync Inbox&quot; to check for new messages.
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Embedded AdminOutbox Workspace
+const AdminOutbox = ({ onAskOdie }) => {
+  return (
+    <div style={{ backgroundColor: "#FFFFFF", padding: "20px", borderRadius: "18px", border: "1.5px solid #B38B8F", textAlign: "left" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
+        <div>
+          <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "1.5rem", color: "#5C5454", margin: 0 }}>📤 Sent Email Outbox</h4>
+          <span style={{ fontSize: "0.8rem", color: "#8A797A" }}>Dispatched orders, customer service tickets, and consultation notes</span>
+        </div>
+      </div>
+      <div style={{ padding: "36px", textAlign: "center", color: "#8A797A", backgroundColor: "#FFF9F9", borderRadius: "14px", border: "1px dashed #E8C5C8" }}>
+        Outbound messages sent through IONOS SMTP are logged automatically with order and ticket receipts.
+      </div>
+    </div>
+  );
+};
+
 const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onProductDeleted, onCatalogUpdated, onRefreshAdminData }) => {
+  const [emailSubTab, setEmailSubTab] = useState('inbox');
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
