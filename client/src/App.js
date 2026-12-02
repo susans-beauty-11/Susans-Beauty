@@ -12426,7 +12426,7 @@ const AdminCreativeStudio = ({ onSendPromptToTina }) => {
   );
 };
 
-const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, onClearPendingPrompt }) => {
+const AdminAiAssistant = ({ onOpenOutreach = null, onProductDeleted, onExecutiveAction, pendingPrompt, onClearPendingPrompt }) => {
   const defaultGreeting = {
     role: 'model',
     text: "Hello Susan ✧ I'm Tina, your Ultimate Executive Boutique AI Assistant! My persistent Memory Bank is online, and I'm connected to your Profit-Protected Monthly Membership Boxes (≤25% cost cap), CJ Custom Labeling, live CJ shipping rates, boutique inventory, member blueprints, IONOS email, Central Time calendar, system diagnostics, and Stripe/CJ treasury. What would you like me to handle or remember for you today?"
@@ -13931,30 +13931,7 @@ const AdminAiAssistant = ({ onProductDeleted, onExecutiveAction, pendingPrompt, 
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (!showCreativeStudio) fetchTinaCreatives();
-              setShowCreativeStudio((prev) => !prev);
-            }}
-            style={{
-              backgroundColor: showCreativeStudio ? '#F2D4D7' : '#FFF9F9',
-              border: '1px solid #B38B8F',
-              color: '#5C5454',
-              padding: '8px 14px',
-              borderRadius: '20px',
-              fontFamily: 'sans-serif',
-              fontSize: '0.82rem',
-              fontWeight: 'bold',
-              cursor: 'pointer'
-            }}
-          >
-            🎨 Creative Studio ({tinaCreatives.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!showOutreachManager) fetchOutreachCampaigns();
-              setShowOutreachManager((prev) => !prev);
-            }}
+            onClick={() => { if (typeof onOpenOutreach === 'function') { onOpenOutreach(); } else { if (!showOutreachManager) fetchOutreachCampaigns(); setShowOutreachManager((prev) => !prev); } }}
             style={{
               backgroundColor: showOutreachManager ? '#F2D4D7' : '#FFF9F9',
               border: '1px solid #B38B8F',
@@ -15519,6 +15496,248 @@ class TinaErrorBoundary extends React.Component {
   }
 }
 
+// ---------------- DEDICATED LIVE COLD OUTREACH PANEL (EMAIL -> ⭐ COLD OUTREACH SUB-TAB) ---------------- //
+const AdminColdOutreachPanel = ({ onCreateWithTina, onDraftReplyWithTina }) => {
+  const [campaigns, setCampaigns] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
+  const [notice, setNotice] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState('');
+
+  const fetchCampaigns = async () => {
+    setIsLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.campaigns)) setCampaigns(data.campaigns);
+      }
+    } catch (err) {
+      setNotice('⚠️ Unable to load outreach campaigns right now.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCampaigns();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleToggleStatus = async (camp) => {
+    if (!camp?._id) return;
+    const nextAction = camp.status === 'ACTIVE' ? 'pause' : 'launch';
+    setBusyId(camp._id);
+    setNotice('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns/${camp._id}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ action: nextAction, sendFirstBatchNow: true })
+      });
+      const data = await res.json().catch(() => ({}));
+      setNotice(data.message || data.error || 'Campaign status updated.');
+      await fetchCampaigns();
+    } catch (err) {
+      setNotice('⚠️ Network error updating campaign status.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleSendBatch = async (camp) => {
+    if (!camp?._id) return;
+    setBusyId(camp._id);
+    setNotice('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns/${camp._id}/send-now`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      setNotice(data.message || data.error || 'Dispatched throttled outreach batch.');
+      await fetchCampaigns();
+    } catch (err) {
+      setNotice('⚠️ Network error sending outreach batch.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleDeleteCampaign = async (campId) => {
+    setBusyId(campId);
+    setNotice('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/api/admin/tina/outreach/campaigns/${campId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setCampaigns((prev) => prev.filter((c) => String(c._id) !== String(campId)));
+        setConfirmDeleteId('');
+        setNotice('✓ Outreach campaign deleted.');
+      }
+    } catch (err) {
+      setNotice('⚠️ Failed to delete campaign.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  return (
+    <div style={{ backgroundColor: '#FFFFFF', padding: '24px', borderRadius: '20px', border: '1.5px solid #B38B8F', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <span style={{ backgroundColor: '#FFF0F2', color: '#B38B8F', border: '1px solid #B38B8F', borderRadius: '12px', padding: '3px 10px', fontSize: '0.75rem', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
+            ⭐ AUTOMATED COLD OUTREACH ENGINE
+          </span>
+          <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.65rem', color: '#5C5454', margin: '6px 0 0 0' }}>
+            {"Active Sequences & Cold Email Campaigns"}
+          </h4>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={fetchCampaigns}
+            style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', color: '#5C5454', padding: '8px 14px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer' }}
+          >
+            🔄 Refresh &amp; Check Replies
+          </button>
+          <button
+            type="button"
+            onClick={onCreateWithTina}
+            style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '8px 16px', borderRadius: '18px', fontFamily: 'sans-serif', fontSize: '0.82rem', fontWeight: 'bold', cursor: 'pointer' }}
+          >
+            + Create Campaign With Tina ✧
+          </button>
+        </div>
+      </div>
+
+      {notice && (
+        <div style={{ backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', borderRadius: '12px', padding: '9px 14px', fontFamily: 'sans-serif', fontSize: '0.82rem', color: '#5C5454', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice('')} style={{ background: 'none', border: 'none', color: '#8A797A', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
+        </div>
+      )}
+
+      {isLoading ? (
+        <p style={{ color: '#8A797A', fontFamily: 'sans-serif', fontSize: '0.88rem', margin: 0 }}>Loading cold outreach campaigns...</p>
+      ) : campaigns.length === 0 ? (
+        <div style={{ backgroundColor: '#FFF9F9', border: '1px dashed #E8C5C8', borderRadius: '14px', padding: '22px', textAlign: 'center' }}>
+          <p style={{ color: '#736A6A', fontSize: '0.9rem', lineHeight: '1.55', margin: 0, fontFamily: 'sans-serif' }}>
+            No cold outreach campaigns yet. Click <strong>+ Create Campaign With Tina ✧</strong>, upload a CSV lead list with Tina&apos;s <strong>+</strong> button, and she will throttle sends safely via IONOS SMTP (30/day) with 1-click CAN-SPAM unsubscribe links and auto-stop on reply.
+          </p>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {campaigns.map((camp) => {
+            const busy = busyId === camp._id;
+            const st = camp.stats || {};
+            const isConfirmingDel = confirmDeleteId === camp._id;
+            return (
+              <div key={camp._id} style={{ backgroundColor: '#FFFDFD', border: '1px solid #E8C5C8', borderRadius: '14px', padding: '14px 16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                  <div>
+                    <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: '10px', fontSize: '0.7rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginRight: '8px', backgroundColor: camp.status === 'ACTIVE' ? '#F6FBF7' : '#FFF0F2', color: camp.status === 'ACTIVE' ? '#2E7D32' : '#8A797A', border: `1px solid ${camp.status === 'ACTIVE' ? '#A5D6A7' : '#E8C5C8'}` }}>
+                      ⭐ {camp.status}
+                    </span>
+                    <strong style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.25rem', color: '#5C5454' }}>{camp.name}</strong>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleToggleStatus(camp)}
+                      style={{ backgroundColor: camp.status === 'ACTIVE' ? '#FFF8E7' : '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '6px 13px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.76rem', fontWeight: 'bold', cursor: busy ? 'wait' : 'pointer' }}
+                    >
+                      {camp.status === 'ACTIVE' ? '⏸ Pause' : '▶ Launch'}
+                    </button>
+                    {camp.status === 'ACTIVE' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSendBatch(camp)}
+                        style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', color: '#5C5454', padding: '6px 12px', borderRadius: '14px', fontFamily: 'sans-serif', fontSize: '0.76rem', fontWeight: 'bold', cursor: busy ? 'wait' : 'pointer' }}
+                      >
+                        ⚡ Send Batch Now
+                      </button>
+                    )}
+                    {isConfirmingDel ? (
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '12px', padding: '3px 8px' }}>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDeleteCampaign(camp._id)}
+                          style={{ backgroundColor: '#C62828', color: '#FFFFFF', border: 'none', borderRadius: '10px', padding: '3px 8px', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId('')}
+                          style={{ backgroundColor: '#FFFFFF', color: '#5C5454', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '3px 8px', fontSize: '0.72rem', cursor: 'pointer' }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDeleteId(camp._id)}
+                        style={{ background: 'none', border: 'none', color: '#A89999', cursor: 'pointer', fontSize: '0.9rem' }}
+                        title="Delete campaign"
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#5C5454' }}>
+                  <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 9px' }}>👥 Leads: <strong>{st.totalLeads || 0}</strong></span>
+                  <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 9px' }}>✉️ Sent: <strong>{camp.totalSentCount || 0}</strong></span>
+                  <span style={{ backgroundColor: '#F6FBF7', border: '1px solid #A5D6A7', color: '#2E7D32', borderRadius: '8px', padding: '3px 9px' }}>📩 Replied: <strong>{st.replied || 0}</strong></span>
+                  <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 9px' }}>🚫 Unsub: <strong>{st.unsub || 0}</strong></span>
+                  <span style={{ backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '8px', padding: '3px 9px' }}>⏱️ Cap: <strong>{camp.dailySendCap || 30}/day</strong></span>
+                </div>
+
+                {Array.isArray(camp.recentReplies) && camp.recentReplies.length > 0 && (
+                  <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed #E8C5C8', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {camp.recentReplies.map((rep, rIdx) => (
+                      <div key={rIdx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: '#F6FBF7', border: '1px solid #A5D6A7', borderRadius: '10px', padding: '7px 10px', fontFamily: 'sans-serif', fontSize: '0.76rem', color: '#2E7D32' }}>
+                        <span>
+                          <strong>📩 {rep.firstName || rep.email}</strong> ({rep.company || rep.email}): &ldquo;{String(rep.replySnippet || rep.replySubject || '').slice(0, 95)}&rdquo;
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDraftReplyWithTina(`Tina, draft a warm personalized reply to ${rep.email} (${rep.firstName || 'prospect'} at ${rep.company || 'their business'}) who replied to our "${camp.name}" outreach campaign.`)}
+                          style={{ backgroundColor: '#FFFFFF', border: '1px solid #2E7D32', color: '#2E7D32', borderRadius: '10px', padding: '4px 10px', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+                        >
+                          ✨ Ask Tina to Draft Reply
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onProductDeleted, onCatalogUpdated, onRefreshAdminData }) => {
   const [activeTab, setActiveTab] = useState(() => {
     try {
@@ -15543,7 +15762,7 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
     }
   }, [activeTab]);
 
-  const tabs = ['Orders', 'Communications', 'Finances', 'Boxes', 'Analytics', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Creative Studio', 'Tina'];
+  const tabs = ['Orders', 'Email', 'Finances', 'Boxes', 'Analytics', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Creative Studio', 'Tina'];
   const [pendingOdiePrompt, setPendingOdiePrompt] = useState('');
 
   const [emailForm, setEmailForm] = useState({ to: '', subject: '', body: '', inReplyToId: '' });
@@ -15708,100 +15927,57 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
           {activeTab === 'Boxes' ? 'Monthly Ritual Boxes & CJ Studio' : activeTab}
         </h1>
         
-        {activeTab === 'Inbox' && (
-          <div style={{ animation: 'fadeIn 0.5s ease' }}>
-            <AdminIonosInbox
-              refreshTrigger={inboxRefreshKey}
-              onLoadReplyInComposer={(inboundEmail) => {
-                const baseSubj = String(inboundEmail.subject || '').trim();
-                const replySubj = /^re:/i.test(baseSubj) ? baseSubj : `Re: ${baseSubj}`;
-                const quoted = String(inboundEmail.textBody || inboundEmail.snippet || '').trim();
-                setEmailForm({
-                  to: inboundEmail.fromEmail || '',
-                  subject: replySubj,
-                  body: quoted ? `\n\n--- Original Message from ${inboundEmail.fromName || inboundEmail.fromEmail} ---\n${quoted}` : '',
-                  inReplyToId: inboundEmail._id || ''
-                });
-                emailFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              onAskOdie={(promptText) => {
-                setPendingOdiePrompt(promptText);
-                setActiveTab('Tina');
-              }}
-            />
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '30px', alignItems: 'start' }}>
-            
-            {/* Left Column: Email Composer */}
-            <div ref={emailFormRef} style={{ backgroundColor: '#FFFFFF', padding: '30px', borderRadius: '20px', border: '1px solid #E8C5C8', boxShadow: '0 10px 30px rgba(232, 197, 200, 0.15)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
-                <h2 style={{ fontFamily: "'Cormorant Garamond', serif", color: '#B38B8F', margin: 0, fontSize: '2.2rem' }}>Compose Message</h2>
-                {emailForm.inReplyToId && (
-                  <span style={{ backgroundColor: '#FFF0F2', color: '#5C5454', border: '1px solid #B38B8F', borderRadius: '14px', padding: '4px 10px', fontSize: '0.78rem', fontFamily: 'sans-serif' }}>
-                    ↩ Threaded Reply Active{' '}
-                    <button
-                      type="button"
-                      onClick={() => setEmailForm({ ...emailForm, inReplyToId: '' })}
-                      style={{ background: 'none', border: 'none', color: '#B38B8F', fontWeight: 'bold', cursor: 'pointer', marginLeft: '4px' }}
-                    >
-                      ✕
-                    </button>
-                  </span>
-                )}
+        {activeTab === 'Email' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.3s ease' }}>
+            <div style={{ backgroundColor: '#FFFFFF', padding: '16px 20px', borderRadius: '18px', border: '1.5px solid #B38B8F', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <span style={{ fontSize: '1.3rem' }}>✉️</span>
+                <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.8rem', color: '#5C5454', margin: 0 }}>
+                  {"Email & Outreach Command"}
+                </h3>
               </div>
-              <form onSubmit={handleSendEmail} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                <input 
-                  type="email" 
-                  placeholder="Recipient Email" 
-                  required
-                  value={emailForm.to}
-                  onChange={(e) => setEmailForm({...emailForm, to: e.target.value})}
-                  style={{ padding: '15px', borderRadius: '12px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '1rem', outline: 'none', backgroundColor: '#FFF9F9' }}
-                />
-                <input 
-                  type="text" 
-                  placeholder="Subject Line" 
-                  required
-                  value={emailForm.subject}
-                  onChange={(e) => setEmailForm({...emailForm, subject: e.target.value})}
-                  style={{ padding: '15px', borderRadius: '12px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '1rem', outline: 'none', backgroundColor: '#FFF9F9' }}
-                />
-                <textarea 
-                  placeholder="Draft your message here..." 
-                  required
-                  rows="10"
-                  value={emailForm.body}
-                  onChange={(e) => setEmailForm({...emailForm, body: e.target.value})}
-                  style={{ padding: '15px', borderRadius: '12px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '1rem', outline: 'none', resize: 'vertical', backgroundColor: '#FFF9F9' }}
-                />
-                <button 
-                  type="submit" 
-                  disabled={isSendingEmail}
-                  style={{ backgroundColor: '#F2D4D7', color: '#5C5454', padding: '15px', borderRadius: '30px', border: '1px solid #B38B8F', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem', cursor: isSendingEmail ? 'not-allowed' : 'pointer', transition: 'all 0.3s ease', marginTop: '10px' }}
-                >
-                  {isSendingEmail ? 'Dispatching...' : 'Send Message ✧'}
-                </button>
-
-                {emailStatus.message && (
-                  <div style={{
-                    marginTop: '10px',
-                    padding: '12px',
-                    borderRadius: '10px',
-                    textAlign: 'center',
-                    fontFamily: 'sans-serif',
-                    fontSize: '0.95rem',
-                    backgroundColor: emailStatus.type === 'success' ? '#F6FBF7' : '#FFF5F5',
-                    color: emailStatus.type === 'success' ? '#2E7D32' : '#C62828',
-                    border: `1px solid ${emailStatus.type === 'success' ? '#A5D6A7' : '#FFCDD2'}`,
-                    animation: 'fadeIn 0.3s ease'
-                  }}>
-                    {emailStatus.message}
-                  </div>
-                )}
-              </form>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {[
+                  ['inbox', '📥 Received (Inbox)'],
+                  ['outbox', '📤 Sent (Outbox)'],
+                  ['cold-outreach', '⭐ Cold Outreach']
+                ].map(([subKey, subLabel]) => (
+                  <button
+                    key={subKey}
+                    type="button"
+                    onClick={() => setEmailSubTab(subKey)}
+                    style={{
+                      backgroundColor: emailSubTab === subKey ? '#B38B8F' : '#FFF9F9',
+                      color: emailSubTab === subKey ? '#FFFFFF' : '#5C5454',
+                      border: '1px solid #B38B8F',
+                      borderRadius: '16px',
+                      padding: '8px 16px',
+                      fontFamily: "'Cormorant Garamond', serif",
+                      fontSize: '1.05rem',
+                      fontWeight: 'bold',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {subLabel}
+                  </button>
+                ))}
+              </div>
             </div>
 
-          </div>
+            {emailSubTab === 'inbox' && (
+              <AdminInbox />
+            )}
+
+            {emailSubTab === 'outbox' && (
+              <AdminOutbox />
+            )}
+
+            {emailSubTab === 'cold-outreach' && (
+              <AdminColdOutreachPanel
+                onCreateWithTina={() => setActiveTab('Tina')}
+                onDraftReplyWithTina={() => setActiveTab('Tina')}
+              />
+            )}
           </div>
         )}
 
@@ -15862,35 +16038,7 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
           />
         )}
 
-        {activeTab === 'Outbox' && (
-          <div style={{ backgroundColor: '#FFFFFF', padding: '30px', borderRadius: '20px', border: '1px solid #E8C5C8', boxShadow: '0 10px 30px rgba(232, 197, 200, 0.15)', animation: 'fadeIn 0.5s ease', maxWidth: '900px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h2 style={{ fontFamily: "'Cormorant Garamond', serif", color: '#B38B8F', margin: 0, fontSize: '2.2rem' }}>Sent Messages</h2>
-              <span style={{ backgroundColor: '#FFF0F2', color: '#B38B8F', padding: '5px 12px', borderRadius: '20px', fontSize: '0.9rem', fontWeight: 'bold', border: '1px solid #E8C5C8' }}>
-                {emailLogs.length} Records
-              </span>
-            </div>
-
-            {emailLogs.length === 0 ? (
-              <p style={{ color: '#8A797A', fontStyle: 'italic', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.2rem' }}>No messages have been sent yet.</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                {emailLogs.map(log => (
-                  <div key={log._id} style={{ padding: '20px', backgroundColor: '#FFF9F9', border: '1px solid #E8C5C8', borderRadius: '15px', transition: 'transform 0.2s ease' }} onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', borderBottom: '1px solid rgba(232, 197, 200, 0.3)', paddingBottom: '10px' }}>
-                      <strong style={{ color: '#5C5454', fontSize: '1.1rem' }}>To: <span style={{ color: '#B38B8F' }}>{log.to}</span></strong>
-                      <span style={{ color: '#A89999', fontSize: '0.9rem' }}>{new Date(log.sentAt).toLocaleString()}</span>
-                    </div>
-                    <p style={{ margin: '0 0 10px 0', fontFamily: 'sans-serif', fontSize: '0.95rem', color: '#5C5454', fontWeight: 'bold' }}>Subject: {log.subject}</p>
-                    <div style={{ fontSize: '0.95rem', color: '#736A6A', whiteSpace: 'pre-wrap', backgroundColor: '#FFFFFF', padding: '15px', borderRadius: '10px', border: '1px solid rgba(232, 197, 200, 0.4)', lineHeight: '1.5' }}>
-                      {log.body}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        
 
         {activeTab === 'Curation' && (
           <div style={{ display: 'flex', gap: '30px', alignItems: 'flex-start', flexWrap: 'wrap', animation: 'fadeIn 0.5s ease' }}>
