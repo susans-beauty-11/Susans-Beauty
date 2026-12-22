@@ -3939,11 +3939,15 @@ const syncCJCatalog = async (options = {}) => {
         const category = realCjCategory || sourceLabel || 'Skincare & Beauty';
         const rawDesc = item.description || item.productDescription || '';
 
-        // Strict US Warehouse Gate: reject any item CJ explicitly marks as non-US origin
+        // Strict US Warehouse Gate: only allow items confirmed in US warehouse (reject CN/non-US or zero US stock)
         const rawItemCountry = String(
-          item.countryCode || item.warehouseCountryCode || item.fromCountryCode || 'US'
+          item.countryCode || item.warehouseCountryCode || item.fromCountryCode || ''
         ).toUpperCase().trim();
+        const hasUsWarehouseStock = Number(item.warehouseInventoryNum || 0) > 0;
         if (rawItemCountry && rawItemCountry !== 'US') {
+          continue;
+        }
+        if (!rawItemCountry && !hasUsWarehouseStock && item.warehouseInventoryNum !== undefined) {
           continue;
         }
 

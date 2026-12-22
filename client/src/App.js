@@ -5749,14 +5749,14 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.95rem', color: '#5C5454', margin: 0 }}>
-                🇺🇸 US Warehouse CJ Skincare & Beauty Catalog Crawler
+                US Warehouse Skincare & Beauty Catalog
               </h2>
               <span style={{ backgroundColor: '#F6FBF7', color: '#2E7D32', border: '1px solid #A5D6A7', padding: '4px 12px', borderRadius: '14px', fontSize: '0.78rem', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
-                ∞ Uncapped — All CJ Skincare & Beauty • 🚫 Non-Beauty Blocked
+                🔒 Strictly US Warehouse Only • 🚫 China/Global & Non-Beauty Blocked
               </span>
             </div>
             <p style={{ margin: '5px 0 0 0', fontSize: '0.88rem', color: '#8A797A', fontFamily: 'sans-serif', lineHeight: '1.45' }}>
-              Crawls <strong>every page</strong> of every CJ <strong>Skincare & Facial/Cosmetic Beauty</strong> category and keyword in the background (no 300/500 cap, zero HTTP timeouts), blocks perfume, hair, nail, and oral care, and auto-syncs daily at 3:00 AM CST.
+              Strictly syncs <strong>US Warehouse Skincare & Facial/Cosmetic Beauty</strong> products only (fast 3–6 day USPS+ shipping). Global/China inventory, perfume, hair, nail, and oral care are hard-blocked.
             </p>
           </div>
 
@@ -5809,7 +5809,7 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
         {/* Live Persisted Telemetry Status Bar */}
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', backgroundColor: '#FFF9F9', padding: '10px 14px', borderRadius: '12px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#5C5454' }}>
           <span style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '4px 10px', fontWeight: 'bold' }}>
-            📦 Active Skincare & Beauty: <strong style={{ color: '#B38B8F' }}>{syncStatusTelemetry.activeCatalogTotal || inventory.length} (Uncapped)</strong>
+            📦 Active US Warehouse Skincare & Beauty: <strong style={{ color: '#B38B8F' }}>{syncStatusTelemetry.activeCatalogTotal || inventory.length}</strong>
           </span>
           <span style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '4px 10px' }}>
             🕒 Last CJ Sync:{' '}
@@ -7366,14 +7366,7 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
           </div>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              disabled={isSyncingCj || isCleaningCj}
-              onClick={() => handleCjSyncOrClean(false)}
-              style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 18px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: (isSyncingCj || isCleaningCj) ? 'not-allowed' : 'pointer' }}
-            >
-              {isSyncingCj ? '⏳ Syncing All Skincare & Beauty...' : '🔄 Sync All Skincare & Beauty'}
-            </button>
+            {/* All-CJ Sync button intentionally removed — US Warehouse Only enforcement */}
 
             <button
               type="button"
@@ -7381,7 +7374,7 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
               onClick={() => handleCjSyncOrClean(true)}
               style={{ backgroundColor: '#FFF9F9', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 18px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: (isSyncingCj || isCleaningCj) ? 'not-allowed' : 'pointer' }}
             >
-              {isCleaningCj ? '⏳ Purging Non-Skincare...' : '🧹 Purge Perfume & Non-Skincare'}
+              {isCleaningCj ? '⏳ Purging Non-US & Non-Skincare...' : '🧹 Purge Non-US & Non-Skincare'}
             </button>
 
             <button
