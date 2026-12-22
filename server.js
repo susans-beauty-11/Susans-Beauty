@@ -1405,12 +1405,12 @@ const productSchema = new mongoose.Schema({
   lastViewedAt: { type: Date, default: null },
   price: { type: Number, default: 0 },
   wholesalePriceUsd: { type: Number, default: 2.50 },
-  markupMultiplier: { type: Number, default: 6.5 },
+  markupMultiplier: { type: Number, default: 2.0 },
   estimatedWeightGrams: { type: Number, default: 120 },
   originCountryCode: { type: String, default: 'US', index: true },
   selectedLogisticName: { type: String, default: 'USPS+' },
   shippingCostUsd: { type: Number, default: 5.25 },
-  shippingIncludedInPrice: { type: Boolean, default: true },
+  shippingIncludedInPrice: { type: Boolean, default: false },
   availableLogistics: { type: Array, default: [] },
   customLabelConfig: {
     type: mongoose.Schema.Types.Mixed,
@@ -3920,7 +3920,7 @@ const syncCJCatalog = async (options = {}) => {
     let updatedProductsCount = 0;
     let crawlErrorCount = 0;
     const seenKeys = new Set();
-    const retailMarkup = 6.5;
+    const retailMarkup = 2.0;
 
     // Batched page processor: writes an entire CJ page in a single MongoDB bulkWrite call
     const processCjBatch = async (cjProducts, _fromBeautySource = false, sourceLabel = '') => {
@@ -4014,12 +4014,12 @@ const syncCJCatalog = async (options = {}) => {
             : rawTitle;
         const effectiveNormTitle = normalizeCjTitleForDedupe(effectiveTitle) || normTitleKey;
 
-        const activeMarkup = Number(existingProd?.markupMultiplier || retailMarkup) || 6.5;
+        const activeMarkup = Number(existingProd?.markupMultiplier || retailMarkup) || 2.0;
         const activeLogistic = existingProd?.selectedLogisticName || defaultLogisticName;
         const activeShippingIncluded =
           existingProd?.shippingIncludedInPrice !== undefined
             ? Boolean(existingProd.shippingIncludedInPrice)
-            : true;
+            : false;
         const activeCustomLabel = existingProd?.customLabelConfig || getDefaultCustomLabelConfig();
         const activeShippingCost = Number(
           existingProd?.shippingCostUsd ??
@@ -4918,18 +4918,14 @@ const extractSizeAndQuantityFromText = (rawText = '') => {
 // Computes profit-protected retail price for an individual CJ variant using the parent product pricing rules
 const computeVariantRetailPrice = (variantWholesaleUsd, productDoc = {}) => {
   const w = Number(Math.max(0.25, Number(variantWholesaleUsd) || Number(productDoc.wholesalePriceUsd) || 2.0).toFixed(2));
-  const markup = Number(productDoc.markupMultiplier || 6.5) || 6.5;
-  const shipCost = Math.max(5.25, Number(productDoc.shippingCostUsd || 7.84));
-  const shipAddon = productDoc.shippingIncludedInPrice !== false ? shipCost : 0;
+  const markup = Number(productDoc.markupMultiplier || 2.0) || 2.0;
+  const shipCost = Math.max(5.25, Number(productDoc.shippingCostUsd || 5.25));
+  const shipAddon = productDoc.shippingIncludedInPrice === true ? shipCost : 0;
   const labelCost = productDoc.customLabelConfig?.enabled !== false
     ? Number(productDoc.customLabelConfig?.packagingCostUsd || 1.95)
     : 0;
   const formulaPrice = Number(((w * markup) + shipAddon + labelCost).toFixed(2));
-  const allInUnitCost = Number((w + shipCost + labelCost).toFixed(2));
-  const minProfitFloor = Number(
-    Math.max(allInUnitCost + 8.00, ((w + labelCost + 6.00) / 0.75) + shipCost).toFixed(2)
-  );
-  return Number(Math.max(formulaPrice, minProfitFloor).toFixed(2));
+  return Number(Math.max(1.00, formulaPrice).toFixed(2));
 };
 
 // Fetches ALL variants (sizes in US fl oz/oz, shades, pack counts, weights & dimensions in inches) from CJ GET /product/query
@@ -5468,13 +5464,13 @@ const recalculateProductRetailPrice = (productDoc, overrides = {}) => {
   }
   wholesalePriceUsd = Number(Math.max(0.25, wholesalePriceUsd).toFixed(2));
 
-  // 2. Determine markupMultiplier
+  // 2. Determine markupMultiplier (2x default retail)
   const markupMultiplier = Number(
     Math.max(
       1,
       overrides.markupMultiplier !== undefined
         ? parseFloat(overrides.markupMultiplier)
-        : (Number(productDoc.markupMultiplier) || 6.5)
+        : (Number(productDoc.markupMultiplier) || 2.0)
     ).toFixed(2)
   );
 
@@ -5562,10 +5558,10 @@ const recalculateProductRetailPrice = (productDoc, overrides = {}) => {
   }
   shippingCostUsd = Number(shippingCostUsd.toFixed(2));
 
-  // 5. Determine shippingIncludedInPrice (customLabelConfig already resolved above with packaged weight)
+  // 5. Determine shippingIncludedInPrice (false by default — shipping is added to total order in Ritual Bag)
   const shippingIncludedInPrice = overrides.shippingIncludedInPrice !== undefined
     ? Boolean(overrides.shippingIncludedInPrice)
-    : (productDoc.shippingIncludedInPrice !== undefined ? Boolean(productDoc.shippingIncludedInPrice) : true);
+    : (productDoc.shippingIncludedInPrice !== undefined ? Boolean(productDoc.shippingIncludedInPrice) : false);
 
   const shippingAddonUsd = shippingIncludedInPrice ? shippingCostUsd : 0;
   const packagingAddonUsd = customLabelConfig.enabled ? Number(customLabelConfig.packagingCostUsd || 0) : 0;
@@ -5574,18 +5570,7 @@ const recalculateProductRetailPrice = (productDoc, overrides = {}) => {
     ((wholesalePriceUsd * markupMultiplier) + shippingAddonUsd + packagingAddonUsd).toFixed(2)
   );
 
-  // Hard Profit-Protection Floor:
-  // Guarantees every product covers CJ Wholesale + CJ Shipping ($7.84+) + Custom Label + at least $8.00 net profit
-  // (and at least $6.00 net profit even if a Radiance Elite member applies a 25% discount on the product portion).
-  const allInUnitCostUsd = Number((wholesalePriceUsd + shippingCostUsd + packagingAddonUsd).toFixed(2));
-  const minProfitProtectedRetailUsd = Number(
-    Math.max(
-      allInUnitCostUsd + 8.00,
-      ((wholesalePriceUsd + packagingAddonUsd + 6.00) / 0.75) + shippingCostUsd
-    ).toFixed(2)
-  );
-
-  const retailPriceUsd = Number(Math.max(formulaRetailUsd, minProfitProtectedRetailUsd).toFixed(2));
+  const retailPriceUsd = Number(Math.max(1.00, formulaRetailUsd).toFixed(2));
 
   // Apply computed fields to productDoc
   productDoc.wholesalePriceUsd = wholesalePriceUsd;

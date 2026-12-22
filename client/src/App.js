@@ -2477,9 +2477,28 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
         <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.85rem', color: '#FFFFFF', margin: '0 0 6px 0', lineHeight: '1.25' }}>{title}</h2>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.6rem', color: '#F7DDA4', fontWeight: 'bold', margin: 0 }}>
-            ${itemPrice.toFixed(2)}
-          </p>
+          {(() => {
+            const rawW = Number(activeVariant?.wholesalePriceUsd || activeProd.wholesalePriceUsd || 0);
+            const orig65Price = rawW > 0 ? Number((rawW * 6.5 + 1.95).toFixed(2)) : Number((itemPrice * 3.25).toFixed(2));
+            const pctOff = orig65Price > itemPrice ? Math.round(((orig65Price - itemPrice) / orig65Price) * 100) : 0;
+            return (
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+                <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.65rem', color: '#F7DDA4', fontWeight: 'bold', margin: 0 }}>
+                  ${itemPrice.toFixed(2)}
+                </p>
+                {pctOff >= 15 && (
+                  <>
+                    <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', color: '#A894B8', textDecoration: 'line-through' }}>
+                      ${orig65Price.toFixed(2)}
+                    </span>
+                    <span style={{ background: 'linear-gradient(135deg, #FF55D3 0%, #E040FB 100%)', color: '#FFFFFF', fontSize: '0.72rem', fontFamily: 'sans-serif', fontWeight: '800', padding: '3px 9px', borderRadius: '12px', letterSpacing: '0.4px' }}>
+                      SAVE {pctOff}%
+                    </span>
+                  </>
+                )}
+              </div>
+            );
+          })()}
           <p style={{ fontFamily: 'sans-serif', fontSize: '0.85rem', color: '#A89999', margin: 0, display: 'flex', alignItems: 'center', gap: '5px' }}>
             🇺🇸 Ships from US Warehouse ({shippingTime})
           </p>
@@ -2882,9 +2901,29 @@ const ProductCard = ({ product, onAddToCart, onCardClick, userBlueprint, hasComp
 
         <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', color: '#FFFFFF', margin: '0 0 6px 0', minHeight: '42px', lineHeight: '1.28' }}>{title}</h4>
         
-        <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.42rem', color: '#F7DDA4', fontWeight: 'bold', margin: '0 0 4px 0' }}>
-          ${parseFloat(itemPrice).toFixed(2)}
-        </p>
+        {(() => {
+          const curP = parseFloat(itemPrice) || 0;
+          const rawW = Number(activeVariant?.wholesalePriceUsd || product.wholesalePriceUsd || 0);
+          const orig65Price = rawW > 0 ? Number((rawW * 6.5 + 1.95).toFixed(2)) : Number((curP * 3.25).toFixed(2));
+          const pctOff = orig65Price > curP ? Math.round(((orig65Price - curP) / orig65Price) * 100) : 0;
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap', margin: '0 0 6px 0' }}>
+              <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.45rem', color: '#F7DDA4', fontWeight: 'bold' }}>
+                ${curP.toFixed(2)}
+              </span>
+              {pctOff >= 15 && (
+                <>
+                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.02rem', color: '#A894B8', textDecoration: 'line-through' }}>
+                    ${orig65Price.toFixed(2)}
+                  </span>
+                  <span style={{ background: 'linear-gradient(135deg, #FF55D3 0%, #E040FB 100%)', color: '#FFFFFF', fontSize: '0.67rem', fontFamily: 'sans-serif', fontWeight: '800', padding: '2px 7px', borderRadius: '10px', letterSpacing: '0.3px' }}>
+                    {pctOff}% OFF
+                  </span>
+                </>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Size, Pack Quantity & Variant Count Pills */}
         {(cardSizeQty.sizeLabel || cardSizeQty.packQuantity || (hasVariants && product.variants.length > 1)) && (
@@ -4802,7 +4841,7 @@ const computeClientProductPriceBreakdown = (prod = {}) => {
     availableLogistics[0];
 
   const storedPrice = Number(primaryVariant.price ?? prod.price ?? 0);
-  const markupMultiplier = Number(prod.markupMultiplier || 6.5) || 6.5;
+  const markupMultiplier = Number(prod.markupMultiplier || 2.0) || 2.0;
   const rawWholesale = Number(prod.wholesalePriceUsd ?? primaryVariant.wholesalePriceUsd ?? 0);
   const wholesalePriceUsd = rawWholesale > 0
     ? Number(rawWholesale.toFixed(2))
@@ -4820,17 +4859,15 @@ const computeClientProductPriceBreakdown = (prod = {}) => {
 
   const rawShipping = Number(prod.shippingCostUsd ?? matchedRate?.shippingCostUsd ?? optimalCarrier?.shippingCostUsd ?? 7.84);
   const shippingCostUsd = Number((rawShipping < 5.25 ? (matchedRate?.shippingCostUsd || 7.84) : rawShipping).toFixed(2));
-  const shippingIncludedInPrice = prod.shippingIncludedInPrice !== false;
+  const shippingIncludedInPrice = prod.shippingIncludedInPrice === true;
 
   const computedRetail = Number(
     ((wholesalePriceUsd * markupMultiplier) + (shippingIncludedInPrice ? shippingCostUsd : 0) + customLabelCostUsd).toFixed(2)
   );
   const allInCostUsd = Number((wholesalePriceUsd + shippingCostUsd + customLabelCostUsd).toFixed(2));
-  const minProfitFloorUsd = Number(
-    Math.max(allInCostUsd + 8.00, ((wholesalePriceUsd + customLabelCostUsd + 6.00) / 0.75) + shippingCostUsd).toFixed(2)
-  );
+  const minProfitFloorUsd = Number((wholesalePriceUsd + customLabelCostUsd).toFixed(2));
 
-  const retailPrice = Number(Math.max(storedPrice > 0 ? storedPrice : computedRetail, minProfitFloorUsd).toFixed(2));
+  const retailPrice = Number(Math.max(1.00, storedPrice > 0 ? storedPrice : computedRetail).toFixed(2));
 
   return {
     wholesalePriceUsd,
@@ -4927,8 +4964,8 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
 
   const [globalShippingControl, setGlobalShippingControl] = useState({
     selectedLogisticName: 'USPS+',
-    shippingIncludedInPrice: true,
-    markupMultiplier: 6.5,
+    shippingIncludedInPrice: false,
+    markupMultiplier: 2.0,
     enableCustomLabelAll: true,
     allThreeEnabled: true,
     packagingName: 'Full 3-Piece Sanctuary Branding Suite (Bottle Label + Satin Pouch + Custom Box)',
