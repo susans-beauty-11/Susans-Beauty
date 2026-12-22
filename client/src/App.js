@@ -234,7 +234,7 @@ const trackSiteEvent = (eventType, payload = {}) => {
 
 const FallingSparkles = () => {
   const sparkles = Array.from({ length: 40 }).map((_, i) => {
-    const colors = ['#FFFFFF', '#E8C5C8', '#B38B8F'];
+    const colors = ['#FFF3D1', '#E6C27A', '#FF55D3', '#E040FB'];
     const randomColor = colors[Math.floor(Math.random() * colors.length)];
     
     return {
@@ -388,6 +388,9 @@ const GEOSchemaAndMetaInjector = () => {
 };
 
 const NativeSocialProofTicker = () => {
+  // Removed floating social proof urgency popup for clean dark-luxury layout
+  return null;
+  // eslint-disable-next-line no-unreachable
   const [activities, setActivities] = useState([
     { name: 'Sarah M.', city: 'Kansas City, MO', action: 'completed her 10-Step Personalized Beauty Blueprint', timeAgo: '2m ago' },
     { name: 'Elena R.', city: 'Overland Park, KS', action: 'joined The Radiance Elite ($119/mo Locked + $119 Store Credit)', timeAgo: '9m ago' },
@@ -510,80 +513,87 @@ const Founding50AndGeoAuthoritySection = ({ onClaimFoundingSpot }) => {
 
   return (
     <div style={{ marginTop: '38px', width: '100%', maxWidth: '880px', marginLeft: 'auto', marginRight: 'auto', textAlign: 'left' }}>
-      {/* 1. FOUNDING 50 VIP MEMBERSHIP & STORE CREDIT VAULT BANNER (NO PUBLIC PROMO CODES DISPLAYED) */}
+      {/* Founding 50 urgency banner & countdown bar removed for clean dark-luxury presentation */}
+
+      {/* 1. BUSINESS-CARD INSPIRED DARK-LUXURY SIGNATURE & DIRECT CONTACT CARD */}
       <div
+        className="sbc-gold-frame"
         style={{
-          background: 'linear-gradient(135deg, #FFFDF9 0%, #FFF3F5 100%)',
-          border: '2px solid #D4AF37',
+          background: 'linear-gradient(135deg, rgba(27, 9, 43, 0.94) 0%, rgba(13, 4, 22, 0.96) 100%)',
+          border: '1.5px solid #E6C27A',
           borderRadius: '24px',
-          padding: '26px 28px',
-          boxShadow: '0 14px 36px rgba(212, 175, 55, 0.16)',
-          marginBottom: '28px'
+          padding: '30px 26px',
+          marginBottom: '28px',
+          textAlign: 'center',
+          boxShadow: '0 16px 42px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 85, 211, 0.18)'
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
-          <span style={{ backgroundColor: '#2C1E18', color: '#D4AF37', fontFamily: 'sans-serif', fontSize: '0.76rem', fontWeight: 'bold', padding: '5px 14px', borderRadius: '20px', letterSpacing: '1.2px', textTransform: 'uppercase' }}>
-            👑 Limited to First 50 Members • {remainingSpots} of 50 Spots Remaining
-          </span>
-          <span style={{ fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#B38B8F', fontWeight: 'bold' }}>
-            First 50 Founders Only: Lifetime Rate Lock + One-Time 100% Credit Match
-          </span>
+        <div style={{ fontFamily: 'sans-serif', fontSize: '0.82rem', letterSpacing: '3.2px', color: '#F7DDA4', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '12px' }}>
+          ✦ BECAUSE I DO PRETTY! ✦
         </div>
 
-        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '2.1rem', color: '#2C1E18', margin: '6px 0 10px 0', lineHeight: '1.2' }}>
-          Founding 50 VIP Membership &amp; Store Credit Vault
-        </h2>
-        <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.18rem', color: '#5C5454', lineHeight: '1.65', margin: '0 0 16px 0' }}>
-          Exclusively for our <strong>First 50 Founding Members</strong>: lock in <strong>$49/mo The Luminary Circle</strong> or <strong>$119/mo The Radiance Elite</strong> pricing for life, receive a <strong>one-time 100% Store Credit Match</strong> (<strong>$49</strong> or <strong>$119</strong> added once to your Store Credit Vault, redeemable dollar-for-dollar on orders), unlock the <strong>AI Beauty &amp; Ritual Consultation</strong>, plus Radiance Founders receive a <strong>FREE 3pc VIP Mystery Box</strong> on their first order. Existing promo codes can be redeemed inside your Member Sanctuary.
-        </p>
-
-        {/* Progress Bar */}
-        <div style={{ width: '100%', height: '10px', backgroundColor: '#F2D4D7', borderRadius: '8px', overflow: 'hidden', marginBottom: '18px' }}>
-          <div
-            style={{
-              width: `${Math.min(95, Math.max(8, Math.round((claimedSpots / 50) * 100)))}%`,
-              height: '100%',
-              background: 'linear-gradient(90deg, #B38B8F, #D4AF37)',
-              borderRadius: '8px',
-              transition: 'width 0.6s ease'
-            }}
-          />
+        <div
+          className="sbc-neon-frame"
+          style={{
+            display: 'inline-block',
+            padding: '12px 28px',
+            borderRadius: '18px',
+            marginBottom: '16px'
+          }}
+        >
+          <div style={{ fontFamily: 'sans-serif', fontSize: '1.45rem', fontWeight: '800', letterSpacing: '1.8px', color: '#F7DDA4' }}>
+            SUSAN COKE
+          </div>
+          <div style={{ fontFamily: 'sans-serif', fontSize: '0.88rem', color: '#E8DCEB', marginTop: '2px' }}>
+            Founder &amp; Beauty Consultant
+          </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', color: '#736A6A', fontStyle: 'italic' }}>
-            ✧ Exclusive to our first 50 verified Luminary Circle &amp; Radiance Elite members
-          </span>
-
-          <button
-            type="button"
-            onClick={onClaimFoundingSpot}
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginTop: '8px' }}>
+          <a
+            href="mailto:susan.coke@SusansBeautyConsulting.com"
             style={{
-              backgroundColor: '#2C1E18',
-              color: '#FFF9F9',
-              border: '1px solid #D4AF37',
-              borderRadius: '26px',
-              padding: '11px 24px',
-              fontFamily: "'Cormorant Garamond', serif",
-              fontSize: '1.15rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              boxShadow: '0 6px 18px rgba(44, 30, 24, 0.2)'
+              color: '#E8DCEB',
+              textDecoration: 'none',
+              fontFamily: 'sans-serif',
+              fontSize: '0.95rem'
             }}
           >
-            Explore Founding 50 Memberships →
-          </button>
+            ✉️ susan.coke@SusansBeautyConsulting.com
+          </a>
+        </div>
+
+        <div style={{ marginTop: '14px' }}>
+          <a
+            href="https://www.susansbeautyconsulting.com"
+            style={{
+              display: 'inline-block',
+              padding: '7px 22px',
+              borderRadius: '22px',
+              border: '1.5px solid #E6C27A',
+              color: '#FFF3D1',
+              textDecoration: 'none',
+              fontFamily: 'sans-serif',
+              fontSize: '0.9rem',
+              fontWeight: '600',
+              boxShadow: '0 0 14px rgba(230, 194, 122, 0.3)'
+            }}
+          >
+            🌐 www.susansbeautyconsulting.com
+          </a>
         </div>
       </div>
 
       {/* 2. CLINICAL GEO AUTHORITY HUB: WINTER BARRIER REPAIR WITHOUT CLOGGED PORES */}
       <div
+        className="sbc-gold-frame"
         style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
-          border: '1px solid #E8C5C8',
+          backgroundColor: 'rgba(22, 8, 36, 0.88)',
+          border: '1.5px solid rgba(230, 194, 122, 0.42)',
           borderRadius: '24px',
           padding: '28px',
-          boxShadow: '0 10px 30px rgba(232, 197, 200, 0.2)'
+          boxShadow: '0 12px 34px rgba(0, 0, 0, 0.55)',
+          color: '#E8DCEB'
         }}
       >
         <div style={{ fontFamily: 'sans-serif', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: '#B38B8F', fontWeight: 'bold', marginBottom: '6px' }}>
@@ -716,14 +726,30 @@ const EmpowermentContainer = ({ children }) => (
 );
 
 const EmpowermentButton = ({ text, onClick }) => (
-  <button style={{
-    backgroundColor: '#F2D4D7', color: '#5C5454', border: '1px solid #E8C5C8',
-    padding: '12px 50px', fontSize: '32px', fontFamily: "'Alex Brush', cursive", fontWeight: '400',
-    cursor: 'pointer', transition: 'all 0.5s ease', borderRadius: '30px', boxShadow: '0 4px 15px rgba(232, 197, 200, 0.3)',
-  }}
-  onClick={onClick}
-  onMouseOver={(e) => { e.target.style.backgroundColor = '#FFFFFF'; e.target.style.color = '#B38B8F'; e.target.style.boxShadow = '0 6px 20px rgba(232, 197, 200, 0.5)'; }}
-  onMouseOut={(e) => { e.target.style.backgroundColor = '#F2D4D7'; e.target.style.color = '#5C5454'; e.target.style.boxShadow = '0 4px 15px rgba(232, 197, 200, 0.3)'; }}
+  <button
+    className="sbc-gold-cta"
+    style={{
+      background: 'linear-gradient(135deg, #F7DDA4 0%, #D9A74A 55%, #B88128 100%)',
+      color: '#14061F',
+      border: '1.5px solid #FFF2CC',
+      padding: '12px 52px',
+      fontSize: '32px',
+      fontFamily: "'Alex Brush', cursive",
+      fontWeight: '400',
+      cursor: 'pointer',
+      transition: 'all 0.35s ease',
+      borderRadius: '34px',
+      boxShadow: '0 6px 24px rgba(230, 194, 122, 0.42), 0 0 14px rgba(255, 85, 211, 0.25)',
+    }}
+    onClick={onClick}
+    onMouseOver={(e) => {
+      e.target.style.transform = 'translateY(-2px)';
+      e.target.style.boxShadow = '0 10px 30px rgba(230, 194, 122, 0.65), 0 0 22px rgba(255, 85, 211, 0.45)';
+    }}
+    onMouseOut={(e) => {
+      e.target.style.transform = 'translateY(0)';
+      e.target.style.boxShadow = '0 6px 24px rgba(230, 194, 122, 0.42), 0 0 14px rgba(255, 85, 211, 0.25)';
+    }}
   >
     {text}
   </button>
@@ -1622,20 +1648,20 @@ const BoutiqueSmartFilterSection = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
       {/* ✨ My Blueprint Reference & Smart Filter Bar */}
-      <div style={{
-        backgroundColor: '#FFFFFF',
-        border: '1.5px solid #B38B8F',
+      <div className="sbc-gold-frame" style={{
+        backgroundColor: 'rgba(22, 8, 36, 0.88)',
+        border: '1.5px solid rgba(230, 194, 122, 0.5)',
         borderRadius: '20px',
         padding: '22px 24px',
-        boxShadow: '0 8px 25px rgba(232, 197, 200, 0.2)',
+        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 85, 211, 0.14)',
         textAlign: 'left'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px', borderBottom: '1px solid #E8C5C8', paddingBottom: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px', borderBottom: '1px solid rgba(230, 194, 122, 0.28)', paddingBottom: '12px' }}>
           <div>
-            <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.65rem', color: '#5C5454', margin: 0 }}>
+            <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.65rem', color: '#F7DDA4', margin: 0 }}>
               ✨ My Blueprint Reference & Smart Boutique Filter Bar
             </h3>
-            <p style={{ margin: '3px 0 0 0', fontSize: '0.88rem', color: '#8A797A', fontFamily: 'sans-serif' }}>
+            <p style={{ margin: '3px 0 0 0', fontSize: '0.88rem', color: '#D3C0DE', fontFamily: 'sans-serif' }}>
               {hasCompletedQuiz
                 ? 'Search every skincare & beauty product in the boutique — items that match your Beauty Blueprint are automatically highlighted with ✨ Blueprint Match markers.'
                 : 'Filter our curated skincare & beauty boutique by Skin Type, Target Skin Condition, Sensitivity Safety, or Ritual Step.'}
@@ -2096,18 +2122,19 @@ const MembershipUpgradeModal = ({
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          backgroundColor: '#FFF9F9',
-          border: '2px solid #B38B8F',
+          background: 'linear-gradient(160deg, #1B092B 0%, #10041C 100%)',
+          border: '2px solid #E6C27A',
           borderRadius: '26px',
           padding: '34px 30px',
           maxWidth: '860px',
           width: '100%',
           maxHeight: '92vh',
           overflowY: 'auto',
-          boxShadow: '0 22px 55px rgba(92, 84, 84, 0.38)',
+          boxShadow: '0 22px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(255, 85, 211, 0.25)',
           position: 'relative',
           textAlign: 'center',
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          color: '#E8DCEB'
         }}
       >
         <button
@@ -2153,11 +2180,12 @@ const MembershipUpgradeModal = ({
         <h2
           style={{
             fontFamily: "'Alex Brush', cursive",
-            fontSize: '3.4rem',
-            color: '#B38B8F',
+            fontSize: '3.5rem',
+            color: '#F7DDA4',
             fontWeight: '400',
             margin: '0 0 8px 0',
-            lineHeight: '1.1'
+            lineHeight: '1.1',
+            textShadow: '0 0 22px rgba(230, 194, 122, 0.4)'
           }}
         >
           Elevate Your Sanctuary Ritual
@@ -2167,7 +2195,7 @@ const MembershipUpgradeModal = ({
           style={{
             fontFamily: "'Cormorant Garamond', serif",
             fontSize: '1.3rem',
-            color: '#5C5454',
+            color: '#E8DCEB',
             maxWidth: '640px',
             margin: '0 auto 24px auto',
             lineHeight: '1.55'
@@ -2189,15 +2217,16 @@ const MembershipUpgradeModal = ({
           {/* Tier 1: The Luminary Circle ($49/mo) */}
           <div
             style={{
-              backgroundColor: '#FFFFFF',
-              border: cleanCurrentTier === 'luminary' ? '2px solid #2E7D32' : '1.5px solid #E8C5C8',
+              backgroundColor: 'rgba(26, 11, 42, 0.92)',
+              border: cleanCurrentTier === 'luminary' ? '2px solid #4CAF50' : '1.5px solid rgba(230, 194, 122, 0.5)',
               borderRadius: '20px',
               padding: '26px 24px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 8px 24px rgba(232, 197, 200, 0.18)',
-              position: 'relative'
+              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.5)',
+              position: 'relative',
+              color: '#E8DCEB'
             }}
           >
             <div>
@@ -2255,15 +2284,16 @@ const MembershipUpgradeModal = ({
           {/* Tier 2: The Radiance Elite ($119/mo) */}
           <div
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '2px solid #B38B8F',
+              backgroundColor: 'rgba(32, 12, 52, 0.94)',
+              border: '2px solid #FF55D3',
               borderRadius: '20px',
               padding: '26px 24px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 12px 32px rgba(179, 139, 143, 0.28)',
-              position: 'relative'
+              boxShadow: '0 12px 36px rgba(0, 0, 0, 0.65), 0 0 22px rgba(255, 85, 211, 0.32)',
+              position: 'relative',
+              color: '#E8DCEB'
             }}
           >
             <span
@@ -2511,10 +2541,10 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
       animation: 'fadeIn 0.3s ease', padding: '20px', boxSizing: 'border-box'
     }} onClick={onClose}>
       <div style={{
-        backgroundColor: '#FFF9F9', border: bpMatch.isMatch ? '2px solid #B38B8F' : '1px solid #E8C5C8',
+        backgroundColor: '#160726', border: bpMatch.isMatch ? '2px solid #FF55D3' : '1.5px solid #E6C27A',
         borderRadius: '22px', padding: '28px', maxWidth: '600px', width: '100%',
-        boxShadow: '0 12px 36px rgba(92, 84, 84, 0.32)', position: 'relative',
-        maxHeight: '92vh', overflowY: 'auto', textAlign: 'left', boxSizing: 'border-box'
+        boxShadow: '0 18px 50px rgba(0, 0, 0, 0.78), 0 0 26px rgba(255, 85, 211, 0.24)', position: 'relative',
+        maxHeight: '92vh', overflowY: 'auto', textAlign: 'left', boxSizing: 'border-box', color: '#E8DCEB'
       }} onClick={(e) => e.stopPropagation()}>
 
         <button onClick={onClose} style={{ position: 'absolute', top: '15px', right: '20px', background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#8A797A', zIndex: 5 }}>✕</button>
@@ -2547,10 +2577,10 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
           )}
         </div>
 
-        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.85rem', color: '#5C5454', margin: '0 0 6px 0', lineHeight: '1.25' }}>{title}</h2>
+        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.85rem', color: '#FFFFFF', margin: '0 0 6px 0', lineHeight: '1.25' }}>{title}</h2>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.6rem', color: '#B38B8F', fontWeight: 'bold', margin: 0 }}>
+          <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.6rem', color: '#F7DDA4', fontWeight: 'bold', margin: 0 }}>
             ${itemPrice.toFixed(2)}
           </p>
           <p style={{ fontFamily: 'sans-serif', fontSize: '0.85rem', color: '#A89999', margin: 0, display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -2884,23 +2914,26 @@ const ProductCard = ({ product, onAddToCart, onCardClick, userBlueprint, hasComp
     <div 
       onClick={() => onCardClick && onCardClick(enrichedProduct)}
       style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.9)',
-        border: bpMatch.isMatch ? '1.5px solid #B38B8F' : '1px solid #E8C5C8',
-        borderRadius: '16px',
+        backgroundColor: 'rgba(26, 11, 42, 0.88)',
+        border: bpMatch.isMatch ? '1.5px solid #FF55D3' : '1px solid rgba(230, 194, 122, 0.45)',
+        borderRadius: '18px',
         padding: '15px',
         textAlign: 'center',
         transition: 'transform 0.3s ease, box-shadow 0.3s ease',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        boxShadow: bpMatch.isMatch ? '0 6px 20px rgba(179, 139, 143, 0.25)' : '0 4px 15px rgba(232, 197, 200, 0.15)',
+        boxShadow: bpMatch.isMatch
+          ? '0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 85, 211, 0.32)'
+          : '0 8px 24px rgba(0, 0, 0, 0.5)',
         height: '100%',
         cursor: 'pointer',
         position: 'relative',
-        boxSizing: 'border-box'
+        boxSizing: 'border-box',
+        backdropFilter: 'blur(10px)'
       }}
-      onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = '0 10px 26px rgba(179, 139, 143, 0.32)'; }}
-      onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = bpMatch.isMatch ? '0 6px 20px rgba(179, 139, 143, 0.25)' : '0 4px 15px rgba(232, 197, 200, 0.15)'; }}
+      onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = '0 14px 32px rgba(0, 0, 0, 0.65), 0 0 22px rgba(230, 194, 122, 0.35)'; }}
+      onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = bpMatch.isMatch ? '0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 85, 211, 0.32)' : '0 8px 24px rgba(0, 0, 0, 0.5)'; }}
     >
       <div>
         <div style={{ width: '100%', height: '180px', backgroundColor: '#FFF0F2', borderRadius: '10px', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
@@ -2950,9 +2983,9 @@ const ProductCard = ({ product, onAddToCart, onCardClick, userBlueprint, hasComp
           )}
         </div>
 
-        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', color: '#5C5454', margin: '0 0 6px 0', minHeight: '42px', lineHeight: '1.28' }}>{title}</h4>
+        <h4 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.15rem', color: '#FFFFFF', margin: '0 0 6px 0', minHeight: '42px', lineHeight: '1.28' }}>{title}</h4>
         
-        <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.38rem', color: '#B38B8F', fontWeight: 'bold', margin: '0 0 4px 0' }}>
+        <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.42rem', color: '#F7DDA4', fontWeight: 'bold', margin: '0 0 4px 0' }}>
           ${parseFloat(itemPrice).toFixed(2)}
         </p>
 
@@ -3070,9 +3103,9 @@ const ProductCard = ({ product, onAddToCart, onCardClick, userBlueprint, hasComp
             title: title
           });
         }}
-        style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 15px', borderRadius: '20px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: 'pointer', width: '100%', marginTop: 'auto', transition: 'all 0.3s ease' }}
-        onMouseOver={(e) => { e.target.style.backgroundColor = '#FFFFFF'; e.target.style.color = '#B38B8F'; }}
-        onMouseOut={(e) => { e.target.style.backgroundColor = '#F2D4D7'; e.target.style.color = '#5C5454'; }}
+        style={{ background: 'linear-gradient(135deg, #F7DDA4 0%, #D9A74A 55%, #B88128 100%)', border: '1px solid #FFF2CC', color: '#14061F', padding: '10px 15px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.08rem', fontWeight: 'bold', cursor: 'pointer', width: '100%', marginTop: 'auto', transition: 'all 0.3s ease', boxShadow: '0 4px 14px rgba(230, 194, 122, 0.3)' }}
+        onMouseOver={(e) => { e.target.style.boxShadow = '0 6px 20px rgba(230, 194, 122, 0.55), 0 0 12px rgba(255, 85, 211, 0.35)'; }}
+        onMouseOut={(e) => { e.target.style.boxShadow = '0 4px 14px rgba(230, 194, 122, 0.3)'; }}
       >
         Add to Ritual ✧
       </button>

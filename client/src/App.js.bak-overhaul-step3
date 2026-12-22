@@ -21,6 +21,21 @@ const FAQ_ITEMS = [
       'Our AI diagnostic analyzes your skin concern inputs and seasonal stressors in seconds to generate an immediate ingredient roadmap. For Luminary and Radiance members, Susan personally reviews your profile during your 1-on-1 check-ins to fine-tune your regimen and Mystery Box selections.',
   },
   {
+    question: 'Where do Susan\'s Beauty Consulting products ship from and how fast is delivery?',
+    answer:
+      'All skincare and beauty essentials in our boutique ship directly from verified US Warehouses via USPS+ for fast 3 to 6 business day domestic delivery with full tracking.',
+  },
+  {
+    question: 'How do I repair a dry or damaged skin barrier without clogging pores?',
+    answer:
+      'Replace heavy occlusive balms with biomimetic lipids (ceramides, cholesterol, and fatty acids) layered over damp skin with hyaluronic acid, panthenol, or squalane. Use our Smart Boutique Filter Bar to find sensitivity-safe barrier serums and creams matched to your skin type.',
+  },
+  {
+    question: 'Which skincare products are safe for high-sensitivity or reactive skin?',
+    answer:
+      'Every product in our boutique is tagged with a sensitivity safety profile. Toggle "High-Sensitivity Safe Only" in the Boutique to browse gentle, barrier-supporting cleansers, Centella (Cica) essences, and ceramide moisturizers.',
+  },
+  {
     question: 'What does "Founding 50 Member" mean?',
     answer:
       'Exclusively for the first 50 women who join at the Luminary VIP ($49/mo) or Radiance All-Access ($119/mo) level (or redeem their Founding 50 promo code in the Member Sanctuary): they lock in their monthly rate for life, receive a one-time 100% Store Credit Match ($49 or $119 added once to their Boutique Vault), and Radiance Founders receive a complimentary 3pc VIP Mystery Box on their first order.',
@@ -373,6 +388,9 @@ const GEOSchemaAndMetaInjector = () => {
 };
 
 const NativeSocialProofTicker = () => {
+  // Removed floating social proof urgency popup for clean dark-luxury layout
+  return null;
+  // eslint-disable-next-line no-unreachable
   const [activities, setActivities] = useState([
     { name: 'Sarah M.', city: 'Kansas City, MO', action: 'completed her 10-Step Personalized Beauty Blueprint', timeAgo: '2m ago' },
     { name: 'Elena R.', city: 'Overland Park, KS', action: 'joined The Radiance Elite ($119/mo Locked + $119 Store Credit)', timeAgo: '9m ago' },
@@ -495,71 +513,7 @@ const Founding50AndGeoAuthoritySection = ({ onClaimFoundingSpot }) => {
 
   return (
     <div style={{ marginTop: '38px', width: '100%', maxWidth: '880px', marginLeft: 'auto', marginRight: 'auto', textAlign: 'left' }}>
-      {/* 1. FOUNDING 50 VIP MEMBERSHIP & STORE CREDIT VAULT BANNER (NO PUBLIC PROMO CODES DISPLAYED) */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #FFFDF9 0%, #FFF3F5 100%)',
-          border: '2px solid #D4AF37',
-          borderRadius: '24px',
-          padding: '26px 28px',
-          boxShadow: '0 14px 36px rgba(212, 175, 55, 0.16)',
-          marginBottom: '28px'
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
-          <span style={{ backgroundColor: '#2C1E18', color: '#D4AF37', fontFamily: 'sans-serif', fontSize: '0.76rem', fontWeight: 'bold', padding: '5px 14px', borderRadius: '20px', letterSpacing: '1.2px', textTransform: 'uppercase' }}>
-            👑 Limited to First 50 Members • {remainingSpots} of 50 Spots Remaining
-          </span>
-          <span style={{ fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#B38B8F', fontWeight: 'bold' }}>
-            First 50 Founders Only: Lifetime Rate Lock + One-Time 100% Credit Match
-          </span>
-        </div>
-
-        <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '2.1rem', color: '#2C1E18', margin: '6px 0 10px 0', lineHeight: '1.2' }}>
-          Founding 50 VIP Membership &amp; Store Credit Vault
-        </h2>
-        <p style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.18rem', color: '#5C5454', lineHeight: '1.65', margin: '0 0 16px 0' }}>
-          Exclusively for our <strong>First 50 Founding Members</strong>: lock in <strong>$49/mo The Luminary Circle</strong> or <strong>$119/mo The Radiance Elite</strong> pricing for life, receive a <strong>one-time 100% Store Credit Match</strong> (<strong>$49</strong> or <strong>$119</strong> added once to your Store Credit Vault, redeemable dollar-for-dollar on orders), unlock the <strong>AI Beauty &amp; Ritual Consultation</strong>, plus Radiance Founders receive a <strong>FREE 3pc VIP Mystery Box</strong> on their first order. Existing promo codes can be redeemed inside your Member Sanctuary.
-        </p>
-
-        {/* Progress Bar */}
-        <div style={{ width: '100%', height: '10px', backgroundColor: '#F2D4D7', borderRadius: '8px', overflow: 'hidden', marginBottom: '18px' }}>
-          <div
-            style={{
-              width: `${Math.min(95, Math.max(8, Math.round((claimedSpots / 50) * 100)))}%`,
-              height: '100%',
-              background: 'linear-gradient(90deg, #B38B8F, #D4AF37)',
-              borderRadius: '8px',
-              transition: 'width 0.6s ease'
-            }}
-          />
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', color: '#736A6A', fontStyle: 'italic' }}>
-            ✧ Exclusive to our first 50 verified Luminary Circle &amp; Radiance Elite members
-          </span>
-
-          <button
-            type="button"
-            onClick={onClaimFoundingSpot}
-            style={{
-              backgroundColor: '#2C1E18',
-              color: '#FFF9F9',
-              border: '1px solid #D4AF37',
-              borderRadius: '26px',
-              padding: '11px 24px',
-              fontFamily: "'Cormorant Garamond', serif",
-              fontSize: '1.15rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              boxShadow: '0 6px 18px rgba(44, 30, 24, 0.2)'
-            }}
-          >
-            Explore Founding 50 Memberships →
-          </button>
-        </div>
-      </div>
+      {/* Founding 50 urgency banner & countdown bar removed for clean dark-luxury presentation */}
 
       {/* 2. CLINICAL GEO AUTHORITY HUB: WINTER BARRIER REPAIR WITHOUT CLOGGED PORES */}
       <div
@@ -2484,7 +2438,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
   const unformattedInfo = typeof formatCustomerProductDescription === 'function'
     ? formatCustomerProductDescription(activeProd)
     : String(activeProd.description || '').replace(/<[^>]*>?/gm, '');
-  const shippingTime = activeProd.rawCjData?.deliveryTime ? `${activeProd.rawCjData.deliveryTime} hours` : '7-12 Days';
+  const shippingTime = activeProd.rawCjData?.deliveryTime ? `${activeProd.rawCjData.deliveryTime} hours` : '3-6 Days';
   const sizeQty = extractDisplaySizeAndQty(activeProd, activeVariant);
   const bpMatch = evaluateBlueprintMatch(activeProd, userBlueprint, hasCompletedQuiz);
 
@@ -2539,7 +2493,7 @@ const ProductDetailModal = ({ product, onClose, onAddToCart, userBlueprint, hasC
             ${itemPrice.toFixed(2)}
           </p>
           <p style={{ fontFamily: 'sans-serif', fontSize: '0.85rem', color: '#A89999', margin: 0, display: 'flex', alignItems: 'center', gap: '5px' }}>
-            ✈️ Ships globally ({shippingTime})
+            🇺🇸 Ships from US Warehouse ({shippingTime})
           </p>
         </div>
 
@@ -2857,7 +2811,7 @@ const ProductCard = ({ product, onAddToCart, onCardClick, userBlueprint, hasComp
   const cardSizeQty = extractDisplaySizeAndQty(product, activeVariant);
 
   const unformattedInfo = formatCustomerProductDescription(product);
-  const shippingTime = product.rawCjData?.deliveryTime ? `${product.rawCjData.deliveryTime} hours` : '7-12 Days';
+  const shippingTime = product.rawCjData?.deliveryTime ? `${product.rawCjData.deliveryTime} hours` : '3-6 Days';
 
   const bpMatch = useMemo(
     () => precomputedMatch || evaluateBlueprintMatch(product, userBlueprint, hasCompletedQuiz),
@@ -4800,12 +4754,12 @@ const buildClientDefaultCjCarriers = (weightGrams = 183) => {
   const w = Math.max(25, Number(weightGrams) || 183);
   const extra = Math.max(0, (w - 120) / 100);
   return [
-    { logisticName: 'CJPacket Sensitive Pro', shippingCostUsd: Number((7.84 + extra * 0.72).toFixed(2)), deliveryTime: '5-11 Days', isOptimal: true, recommended: true, optimalReason: 'Least Expensive & Most Efficient' },
-    { logisticName: 'CJPacket Liquid US', shippingCostUsd: Number((8.33 + extra * 0.78).toFixed(2)), deliveryTime: '5-11 Days', isOptimal: false },
-    { logisticName: 'CJPacket Eub Special Line', shippingCostUsd: Number((8.61 + extra * 0.68).toFixed(2)), deliveryTime: '10-23 Days', isOptimal: false },
-    { logisticName: 'CJPacket Sensitive', shippingCostUsd: Number((8.12 + extra * 0.74).toFixed(2)), deliveryTime: '7-12 Days', isOptimal: false },
-    { logisticName: 'YunExpress Sensitive Line', shippingCostUsd: Number((8.75 + extra * 0.80).toFixed(2)), deliveryTime: '6-11 Days', isOptimal: false },
-    { logisticName: 'USPS+', shippingCostUsd: Number((8.95 + extra * 0.84).toFixed(2)), deliveryTime: '6-10 Days', isOptimal: false },
+    { logisticName: 'USPS+', shippingCostUsd: Number((5.25 + extra * 0.84).toFixed(2)), deliveryTime: '3-6 Days', isOptimal: true, recommended: true, optimalReason: 'Least Expensive & Fastest (US Warehouse)' },
+    { logisticName: 'CJPacket Sensitive Pro', shippingCostUsd: Number((5.45 + extra * 0.72).toFixed(2)), deliveryTime: '5-11 Days', isOptimal: false },
+    { logisticName: 'CJPacket Liquid US', shippingCostUsd: Number((5.95 + extra * 0.78).toFixed(2)), deliveryTime: '5-11 Days', isOptimal: false },
+    { logisticName: 'CJPacket Eub Special Line', shippingCostUsd: Number((6.15 + extra * 0.68).toFixed(2)), deliveryTime: '10-23 Days', isOptimal: false },
+    { logisticName: 'CJPacket Sensitive', shippingCostUsd: Number((5.60 + extra * 0.74).toFixed(2)), deliveryTime: '7-12 Days', isOptimal: false },
+    { logisticName: 'YunExpress Sensitive Line', shippingCostUsd: Number((6.20 + extra * 0.80).toFixed(2)), deliveryTime: '6-11 Days', isOptimal: false },
     { logisticName: 'CJPacket Fast Line', shippingCostUsd: Number((9.45 + extra * 0.88).toFixed(2)), deliveryTime: '5-9 Days', isOptimal: false },
     { logisticName: 'CJPacket Ordinary', shippingCostUsd: Number((7.45 + extra * 0.62).toFixed(2)), deliveryTime: '8-15 Days', isOptimal: false },
     { logisticName: 'CJPacket YSD Special', shippingCostUsd: Number((9.15 + extra * 0.79).toFixed(2)), deliveryTime: '7-13 Days', isOptimal: false },
@@ -4853,7 +4807,7 @@ const computeClientProductPriceBreakdown = (prod = {}) => {
 
   const optimalCarrier =
     availableLogistics.find(r => r.isOptimal) ||
-    availableLogistics.find(r => /sensitive pro/i.test(r.logisticName)) ||
+    availableLogistics.find(r => /usps\+/i.test(r.logisticName)) ||
     availableLogistics[0];
 
   const storedPrice = Number(primaryVariant.price ?? prod.price ?? 0);
@@ -4922,8 +4876,8 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
     price: '',
     wholesalePriceUsd: '2.50',
     markupMultiplier: '6.5',
-    selectedLogisticName: 'CJPacket Sensitive Pro',
-    shippingCostUsd: '7.84',
+    selectedLogisticName: 'USPS+',
+    shippingCostUsd: '5.25',
     shippingIncludedInPrice: true,
     customLabelEnabled: true,
     allThreeEnabled: true,
@@ -4981,7 +4935,7 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
   });
 
   const [globalShippingControl, setGlobalShippingControl] = useState({
-    selectedLogisticName: 'CJPacket Sensitive Pro',
+    selectedLogisticName: 'USPS+',
     shippingIncludedInPrice: true,
     markupMultiplier: 6.5,
     enableCustomLabelAll: true,
@@ -5734,14 +5688,14 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.95rem', color: '#5C5454', margin: 0 }}>
-                ✨ Uncapped CJ Skincare & Beauty Catalog Crawler
+                US Warehouse Skincare & Beauty Catalog
               </h2>
               <span style={{ backgroundColor: '#F6FBF7', color: '#2E7D32', border: '1px solid #A5D6A7', padding: '4px 12px', borderRadius: '14px', fontSize: '0.78rem', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
-                ∞ Uncapped — All CJ Skincare & Beauty • 🚫 Non-Beauty Blocked
+                🔒 Strictly US Warehouse Only • 🚫 China/Global & Non-Beauty Blocked
               </span>
             </div>
             <p style={{ margin: '5px 0 0 0', fontSize: '0.88rem', color: '#8A797A', fontFamily: 'sans-serif', lineHeight: '1.45' }}>
-              Crawls <strong>every page</strong> of every CJ <strong>Skincare & Facial/Cosmetic Beauty</strong> category and keyword in the background (no 300/500 cap, zero HTTP timeouts), blocks perfume, hair, nail, and oral care, and auto-syncs daily at 3:00 AM CST.
+              Strictly syncs <strong>US Warehouse Skincare & Facial/Cosmetic Beauty</strong> products only (fast 3–6 day USPS+ shipping). Global/China inventory, perfume, hair, nail, and oral care are hard-blocked.
             </p>
           </div>
 
@@ -5752,7 +5706,7 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
               onClick={() => handleFullSyncAndSanitize(false)}
               style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 18px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.08rem', fontWeight: 'bold', cursor: (isSyncingAndSanitizing || syncStatusTelemetry.isSyncRunning || isSanitizingOnly) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 12px rgba(179, 139, 143, 0.25)' }}
             >
-              {(isSyncingAndSanitizing || syncStatusTelemetry.isSyncRunning) ? '⏳ Crawling All CJ Skincare...' : '✨ Sync All CJ Skincare & Beauty'}
+              {(isSyncingAndSanitizing || syncStatusTelemetry.isSyncRunning) ? '⏳ Crawling US Warehouse...' : '🇺🇸 Sync US Warehouse Skincare & Beauty'}
             </button>
             {(isSyncingAndSanitizing || syncStatusTelemetry.isSyncRunning) && (
               <button
@@ -5770,7 +5724,7 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
               onClick={() => handleFullSyncAndSanitize(true)}
               style={{ backgroundColor: '#FFF0F2', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 16px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.02rem', fontWeight: 'bold', cursor: (isSyncingAndSanitizing || syncStatusTelemetry.isSyncRunning || isSanitizingOnly) ? 'not-allowed' : 'pointer' }}
             >
-              {isSanitizingOnly ? '⏳ Purging Non-Skincare & Duplicates...' : '🧹 Purge Non-Skincare & Deduplicate'}
+              {isSanitizingOnly ? '⏳ Purging Non-US & Duplicates...' : '🧹 Purge Non-US & Deduplicate'}
             </button>
           </div>
         </div>
@@ -5794,7 +5748,7 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
         {/* Live Persisted Telemetry Status Bar */}
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', backgroundColor: '#FFF9F9', padding: '10px 14px', borderRadius: '12px', border: '1px solid #E8C5C8', fontFamily: 'sans-serif', fontSize: '0.8rem', color: '#5C5454' }}>
           <span style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '4px 10px', fontWeight: 'bold' }}>
-            📦 Active Skincare & Beauty: <strong style={{ color: '#B38B8F' }}>{syncStatusTelemetry.activeCatalogTotal || inventory.length} (Uncapped)</strong>
+            📦 Active US Warehouse Skincare & Beauty: <strong style={{ color: '#B38B8F' }}>{syncStatusTelemetry.activeCatalogTotal || inventory.length}</strong>
           </span>
           <span style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8C5C8', borderRadius: '10px', padding: '4px 10px' }}>
             🕒 Last CJ Sync:{' '}
@@ -7351,14 +7305,7 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
           </div>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              disabled={isSyncingCj || isCleaningCj}
-              onClick={() => handleCjSyncOrClean(false)}
-              style={{ backgroundColor: '#F2D4D7', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 18px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: (isSyncingCj || isCleaningCj) ? 'not-allowed' : 'pointer' }}
-            >
-              {isSyncingCj ? '⏳ Syncing All Skincare & Beauty...' : '🔄 Sync All Skincare & Beauty'}
-            </button>
+            {/* All-CJ Sync button intentionally removed — US Warehouse Only enforcement */}
 
             <button
               type="button"
@@ -7366,7 +7313,7 @@ const AdminTestLab = ({ onCatalogUpdated, onAskOdieToTest }) => {
               onClick={() => handleCjSyncOrClean(true)}
               style={{ backgroundColor: '#FFF9F9', border: '1px solid #B38B8F', color: '#5C5454', padding: '10px 18px', borderRadius: '22px', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.05rem', fontWeight: 'bold', cursor: (isSyncingCj || isCleaningCj) ? 'not-allowed' : 'pointer' }}
             >
-              {isCleaningCj ? '⏳ Purging Non-Skincare...' : '🧹 Purge Perfume & Non-Skincare'}
+              {isCleaningCj ? '⏳ Purging Non-US & Non-Skincare...' : '🧹 Purge Non-US & Non-Skincare'}
             </button>
 
             <button
