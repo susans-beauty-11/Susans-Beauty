@@ -14,7 +14,7 @@ function buildEeatJsonLd() {
         "@id": `${BASE_URL}/#organization`,
         name: "Susan's Beauty Consulting",
         url: BASE_URL,
-        description: "Personalized skincare guidance, curated beauty formulations, and AI-assisted skin diagnostics led by beauty consultant Susan Coke in Salina, Kansas.",
+        description: "Personalized skincare guidance, US-warehouse curated beauty formulations (fast 3-6 day USPS+ domestic delivery), and AI-assisted skin diagnostics led by beauty consultant Susan Coke in Salina, Kansas.",
         areaServed: { "@type": "Place", name: "Salina, Kansas and United States" },
         founder: { "@id": `${BASE_URL}/#susan-coke` },
         employee: { "@id": `${BASE_URL}/#susan-coke` },
@@ -67,7 +67,7 @@ function isBotRequest(ua = "") {
   return /googlebot|bingbot|yandex|baiduspider|duckduckbot|slurp|twitterbot|facebookexternalhit|linkedinbot|applebot|semrushbot|ahrefsbot|gptbot|chatgpt-user|claudebot|anthropic-ai|perplexitybot|cohere-ai/i.test(ua);
 }
 
-function buildHubJsonLd({ title, description, url, faqs = [], dateModified }) {
+function buildHubJsonLd({ title, description, url, faqs = [], dateModified, products = [] }) {
   const graph = [
     ...buildEeatJsonLd()["@graph"],
     {
@@ -95,11 +95,49 @@ function buildHubJsonLd({ title, description, url, faqs = [], dateModified }) {
     });
   }
 
+  if (Array.isArray(products) && products.length > 0) {
+    graph.push({
+      "@type": "ItemList",
+      "@id": `${url}#recommended-products`,
+      name: `Recommended US-Warehouse Products for ${title}`,
+      itemListElement: products.map((p, idx) => {
+        const prodUrl = `${BASE_URL}/product/${p._id}`;
+        const priceVal = Number(p.variants?.[0]?.price ?? p.price ?? 0).toFixed(2);
+        return {
+          "@type": "ListItem",
+          position: idx + 1,
+          item: {
+            "@type": "Product",
+            name: p.title || "Skincare Essential",
+            url: prodUrl,
+            image: p.imageUrl || `${BASE_URL}/susans-logo.png`,
+            brand: { "@type": "Brand", name: "Susan's Beauty Consulting" },
+            offers: {
+              "@type": "Offer",
+              url: prodUrl,
+              priceCurrency: "USD",
+              price: priceVal,
+              availability: "https://schema.org/InStock",
+              shippingDetails: {
+                "@type": "OfferShippingDetails",
+                shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
+                deliveryTime: {
+                  "@type": "ShippingDeliveryTime",
+                  transitTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 6, unitCode: "DAY" }
+                }
+              }
+            }
+          }
+        };
+      })
+    });
+  }
+
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
-function renderBotPage({ title, subtitle, capsule, bodyHtml, url, faqs, dateModified }) {
-  const jsonLd = JSON.stringify(buildHubJsonLd({ title, description: capsule, url, faqs, dateModified })).replace(/</g, "\\u003c");
+function renderBotPage({ title, subtitle, capsule, bodyHtml, url, faqs, dateModified, products = [] }) {
+  const jsonLd = JSON.stringify(buildHubJsonLd({ title, description: capsule, url, faqs, dateModified, products })).replace(/</g, "\\u003c");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -142,7 +180,7 @@ function registerOrganicGrowthEngine(app, ProductModel) {
       const [concerns, ingredients, products] = await Promise.all([
         Concern.find({ isPublished: true }, { slug: 1, updatedAt: 1 }).lean(),
         Ingredient.find({ isPublished: true }, { slug: 1, updatedAt: 1 }).lean(),
-        ProductModel ? ProductModel.find({}, { slug: 1, category: 1, updatedAt: 1, createdAt: 1 }).lean() : Promise.resolve([])
+        ProductModel ? ProductModel.find({ originCountryCode: "US" }, { slug: 1, category: 1, updatedAt: 1, createdAt: 1 }).lean() : Promise.resolve([])
       ]);
 
       for (const c of concerns) {
@@ -180,6 +218,57 @@ function registerOrganicGrowthEngine(app, ProductModel) {
     }
   });
 
+  async function findMatchingUsProducts(searchTerms = []) {
+    if (!ProductModel) return [];
+    const cleanTerms = searchTerms
+      .map((t) => String(t || "").replace(/-/g, " ").trim())
+      .filter((t) => t.length >= 3);
+    const regex = cleanTerms.length
+      ? new RegExp(cleanTerms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i")
+      : null;
+
+    const query = regex
+      ? {
+          originCountryCode: "US",
+          $or: [
+            { title: regex },
+            { skinConcerns: regex },
+            { keyActives: regex },
+            { tags: regex }
+          ]
+        }
+      : { originCountryCode: "US" };
+
+    let matched = await ProductModel.find(query)
+      .select("_id title price variants.price imageUrl ritualStep")
+      .sort({ purchaseCount: -1, viewCount: -1 })
+      .limit(6)
+      .lean()
+      .catch(() => []);
+
+    if (matched.length === 0) {
+      matched = await ProductModel.find({ originCountryCode: "US" })
+        .select("_id title price variants.price imageUrl ritualStep")
+        .sort({ purchaseCount: -1, viewCount: -1 })
+        .limit(4)
+        .lean()
+        .catch(() => []);
+    }
+    return matched;
+  }
+
+  function renderMatchedProductsHtml(products = []) {
+    if (!Array.isArray(products) || products.length === 0) return "";
+    const items = products
+      .map((p) => {
+        const priceVal = Number(p.variants?.[0]?.price ?? p.price ?? 0).toFixed(2);
+        const prodUrl = `${BASE_URL}/product/${p._id}`;
+        return `<li><a href="${prodUrl}">${escapeHtml(p.title || "Skincare Essential")}</a> — $${priceVal} USD (Ships from US Warehouse in 3–6 Days via USPS+)</li>`;
+      })
+      .join("");
+    return `<section><h2>Recommended US-Warehouse Products from Susan's Boutique</h2><ul>${items}</ul><p><a href="${BASE_URL}/">Explore Full US-Warehouse Skincare Boutique</a></p></section>`;
+  }
+
   // Bot Interceptor: Concerns
   app.get("/concerns/:slug", async (req, res, next) => {
     if (!isBotRequest(req.headers["user-agent"])) return next();
@@ -187,19 +276,27 @@ function registerOrganicGrowthEngine(app, ProductModel) {
       const concern = await Concern.findOne({ slug: req.params.slug.toLowerCase().trim(), isPublished: true }).lean();
       if (!concern) return res.status(404).send("Concern not found");
 
+      const matchedProducts = await findMatchingUsProducts([
+        concern.title,
+        concern.slug,
+        ...(concern.recommendedIngredientSlugs || [])
+      ]);
+
       const bodyHtml = `
         <section><h2>Overview</h2><p>${escapeHtml(concern.overview)}</p></section>
-        ${(concern.faqs || []).map((f) => `<div><h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p></div>`).join("")}
+        ${renderMatchedProductsHtml(matchedProducts)}
+        <section><h2>Frequently Asked Questions</h2>${(concern.faqs || []).map((f) => `<div><h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p></div>`).join("")}</section>
       `;
 
       const html = renderBotPage({
         title: concern.title,
-        subtitle: "Consultant Protocol by Susan Coke | Salina, Kansas",
+        subtitle: "Consultant Protocol by Susan Coke | US-Warehouse Skincare Boutique",
         capsule: concern.answerCapsule,
         bodyHtml,
         url: `${BASE_URL}/concerns/${concern.slug}`,
         faqs: concern.faqs,
-        dateModified: concern.updatedAt
+        dateModified: concern.updatedAt,
+        products: matchedProducts
       });
 
       res.set("Content-Type", "text/html; charset=utf-8");
@@ -217,19 +314,27 @@ function registerOrganicGrowthEngine(app, ProductModel) {
       const ing = await Ingredient.findOne({ slug: req.params.slug.toLowerCase().trim(), isPublished: true }).lean();
       if (!ing) return res.status(404).send("Ingredient not found");
 
+      const matchedProducts = await findMatchingUsProducts([
+        ing.name,
+        ing.slug,
+        ...(ing.bestForConcerns || [])
+      ]);
+
       const bodyHtml = `
         <section><h2>How It Works</h2><p>${escapeHtml(ing.whatItDoes)}</p></section>
-        ${(ing.faqs || []).map((f) => `<div><h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p></div>`).join("")}
+        ${renderMatchedProductsHtml(matchedProducts)}
+        <section><h2>Frequently Asked Questions</h2>${(ing.faqs || []).map((f) => `<div><h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p></div>`).join("")}</section>
       `;
 
       const html = renderBotPage({
         title: ing.name,
-        subtitle: "Formulation Notes by Susan Coke | Susan's Beauty Consulting",
+        subtitle: "Formulation Notes by Susan Coke | US-Warehouse Skincare Boutique",
         capsule: ing.answerCapsule,
         bodyHtml,
         url: `${BASE_URL}/ingredients/${ing.slug}`,
         faqs: ing.faqs,
-        dateModified: ing.updatedAt
+        dateModified: ing.updatedAt,
+        products: matchedProducts
       });
 
       res.set("Content-Type", "text/html; charset=utf-8");

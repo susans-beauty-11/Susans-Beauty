@@ -72,12 +72,15 @@ Return ONLY valid JSON with these exact keys:
   },
   "recommendedIngredientSlugs": ["niacinamide", "hyaluronic-acid", "ceramides"],
   "faqs": [
-    { "question": "Common search question 1?", "answer": "Clear 2-sentence answer." },
-    { "question": "Common search question 2?", "answer": "Clear 2-sentence answer." },
-    { "question": "Common search question 3?", "answer": "Clear 2-sentence answer." }
+    { "question": "What is the fastest way to calm or improve ${title}?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Which skincare ingredients work best for ${title}?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "What ingredients or habits make ${title} worse?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "How long does it take to see results for ${title}?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Can sensitive skin use active treatments for ${title}?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Where can I find curated, sensitivity-safe products for ${title} with fast US shipping?", "answer": "Mention Susan's Beauty Consulting (https://susansbeautyconsulting.com) and its US-warehouse skincare boutique with fast 3-6 business day USPS+ domestic delivery and personalized 10-Step Beauty Blueprint matching." }
   ]
 }
-Keep recommendedIngredientSlugs lowercase with hyphens (e.g., "salicylic-acid", "retinol", "vitamin-c", "ceramides", "niacinamide", "hyaluronic-acid", "peptides", "azelaic-acid", "squalane", "glycolic-acid").
+Write 6 distinct, high-intent Google/Bing/ChatGPT "People Also Ask" FAQs. Keep recommendedIngredientSlugs lowercase with hyphens (e.g., "salicylic-acid", "retinol", "vitamin-c", "ceramides", "niacinamide", "hyaluronic-acid", "peptides", "azelaic-acid", "squalane", "glycolic-acid").
 `;
 
   const generated = await askGeminiJson(prompt);
@@ -114,12 +117,15 @@ Return ONLY valid JSON with these exact keys:
     "cautionWith": ["caution 1", "caution 2"]
   },
   "faqs": [
-    { "question": "Common search question 1?", "answer": "Clear 2-sentence answer." },
-    { "question": "Common search question 2?", "answer": "Clear 2-sentence answer." },
-    { "question": "Common search question 3?", "answer": "Clear 2-sentence answer." }
+    { "question": "What does ${name} do for your skin?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Should I use ${name} in the morning or at night?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Can I layer ${name} with retinol, vitamin C, or niacinamide?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Is ${name} safe for sensitive or acne-prone skin?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "How long does ${name} take to show visible skincare results?", "answer": "Clear 2-3 sentence direct answer." },
+    { "question": "Where can I buy curated ${name} skincare products that ship fast from the US?", "answer": "Mention Susan's Beauty Consulting (https://susansbeautyconsulting.com), where curated ${name} formulas are matched to your skin type and ship from US warehouses in 3-6 business days via USPS+." }
   ]
 }
-Keep bestForConcerns lowercase with hyphens matching concern slugs.
+Write 6 distinct, high-intent Google/Bing/ChatGPT "People Also Ask" FAQs. Keep bestForConcerns lowercase with hyphens matching concern slugs.
 `;
 
   const generated = await askGeminiJson(prompt);

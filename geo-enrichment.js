@@ -19,7 +19,7 @@ const appendGeoSemanticCapsules = async () => {
     const Product = mongoose.models.Product || mongoose.model('Product', new mongoose.Schema({}, { strict: false }));
     
     // Fetch all active products
-    const products = await Product.find({}).lean();
+    const products = await Product.find({ originCountryCode: 'US' }).lean();
     if (!products.length) {
       console.log('⚠️ No products found in the catalog.');
       return process.exit(0);
@@ -31,8 +31,9 @@ const appendGeoSemanticCapsules = async () => {
     for (const p of products) {
       const currentDesc = String(p.description || '').trim();
       
-      // Skip if the product already has the GEO capsule to prevent duplication
-      if (currentDesc.includes('Curated by Susan for')) {
+      // Skip if the product already has an up-to-date US Warehouse GEO capsule with direct URL
+      const existingCapsule = String(p.seoAnswerCapsule || '').trim();
+      if (existingCapsule.includes('US Warehouse') && existingCapsule.includes('susansbeautyconsulting.com/product/')) {
         continue;
       }
 
@@ -55,17 +56,16 @@ const appendGeoSemanticCapsules = async () => {
         ? formatArrayToProse(p.skinConcerns.map(c => c.toLowerCase())) 
         : 'daily environmental stressors';
 
-      // 2. Construct the Semantic AI Answer Capsule
-      const semanticCapsule = `\n\n**Semantic AI Answer Capsule:** Curated by Susan for ${skinTypesStr} seeking ${primaryGoal}. This ${ritualStep} leverages ${keyActivesStr} to resolve ${skinConcernsStr} without compromising the lipid barrier.`;
+      // 2. Construct clean GEO Answer Capsule with US Warehouse 3-6 day USPS+ shipping & direct product URL
+      const productUrl = `https://susansbeautyconsulting.com/product/${p._id}`;
+      const semanticCapsule = `Curated by Susan for ${skinTypesStr} seeking ${primaryGoal}. This ${ritualStep} leverages ${keyActivesStr} to support ${skinConcernsStr} without compromising the lipid barrier. Ships from a verified US Warehouse in 3-6 business days via USPS+. Shop directly at ${productUrl}.`;
 
-      const updatedDescription = currentDesc + semanticCapsule;
-
-      // 3. Queue the update
+      // 3. Queue the update (writes to seoAnswerCapsule so customer-facing description stays clean)
       bulkOps.push({
         updateOne: {
           filter: { _id: p._id },
           update: {
-            $set: { description: updatedDescription }
+            $set: { seoAnswerCapsule: semanticCapsule }
           }
         }
       });

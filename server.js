@@ -1407,9 +1407,9 @@ const productSchema = new mongoose.Schema({
   wholesalePriceUsd: { type: Number, default: 2.50 },
   markupMultiplier: { type: Number, default: 6.5 },
   estimatedWeightGrams: { type: Number, default: 120 },
-  originCountryCode: { type: String, default: 'CN' },
-  selectedLogisticName: { type: String, default: 'CJPacket Sensitive' },
-  shippingCostUsd: { type: Number, default: 4.49 },
+  originCountryCode: { type: String, default: 'US', index: true },
+  selectedLogisticName: { type: String, default: 'USPS+' },
+  shippingCostUsd: { type: Number, default: 5.25 },
   shippingIncludedInPrice: { type: Boolean, default: true },
   availableLogistics: { type: Array, default: [] },
   customLabelConfig: {
@@ -1496,8 +1496,8 @@ const orderSchema = new mongoose.Schema({
   logisticName: { type: String, default: '' },
   carrier: { type: String, default: null },
   trackingUrl: { type: String, default: null },
-  selectedLogisticName: { type: String, default: 'CJPacket Sensitive' },
-  fromCountryCode: { type: String, default: 'CN' },
+  selectedLogisticName: { type: String, default: 'USPS+' },
+  fromCountryCode: { type: String, default: 'US' },
   shippingCostUsd: { type: Number, default: 0 },
   customLabelConfig: { type: mongoose.Schema.Types.Mixed, default: null },
   cjOrderId: { type: String, default: '' },
@@ -3293,7 +3293,7 @@ const purgeNonBeautyCjProducts = async () => {
     };
 
     const cursor = Product.find({ customTitleLocked: { $ne: true } })
-      .select('_id title description price variants.price rawCjData.nameEn rawCjData.productNameEn rawCjData.categoryName')
+      .select('_id cjPid originCountryCode title description price variants.price rawCjData.nameEn rawCjData.productNameEn rawCjData.categoryName rawCjData.countryCode rawCjData.warehouseCountryCode rawCjData.fromCountryCode')
       .lean()
       .cursor({ batchSize: CHUNK_SIZE });
 
@@ -3311,7 +3311,17 @@ const purgeNonBeautyCjProducts = async () => {
       const isValidDisplay = isStrictHealthAndBeautyProduct(displayTitle, realCatName, prod.description);
       const isValidRaw = rawTitle ? isStrictHealthAndBeautyProduct(rawTitle, realCatName, prod.description) : true;
 
-      if (!isValidDisplay || !isValidRaw || !(price > 0)) {
+      // Strict US Warehouse Enforcement: purge any existing CJ product not originating from US
+      const originCode = String(
+        prod.originCountryCode ||
+        prod.rawCjData?.countryCode ||
+        prod.rawCjData?.warehouseCountryCode ||
+        prod.rawCjData?.fromCountryCode ||
+        'CN'
+      ).toUpperCase().trim();
+      const isNonUsCjProduct = Boolean(prod.cjPid || prod.rawCjData) && originCode !== 'US';
+
+      if (!isValidDisplay || !isValidRaw || !(price > 0) || isNonUsCjProduct) {
         pendingDeleteIds.push(prod._id);
         if (pendingDeleteIds.length >= CHUNK_SIZE) {
           await flushPurgeBatch(pendingDeleteIds);
@@ -3325,7 +3335,7 @@ const purgeNonBeautyCjProducts = async () => {
     }
 
     if (totalPurged > 0) {
-      console.log(`🧹 Purged ${totalPurged} perfume, supplement, hair/nail/oral, or non-Skincare/Beauty CJ product(s) from MongoDB.`);
+      console.log(`🧹 Purged ${totalPurged} non-US warehouse, perfume, supplement, hair/nail/oral, or non-Skincare/Beauty CJ product(s) from MongoDB.`);
     }
 
     return totalPurged;
@@ -3929,6 +3939,14 @@ const syncCJCatalog = async (options = {}) => {
         const category = realCjCategory || sourceLabel || 'Skincare & Beauty';
         const rawDesc = item.description || item.productDescription || '';
 
+        // Strict US Warehouse Gate: reject any item CJ explicitly marks as non-US origin
+        const rawItemCountry = String(
+          item.countryCode || item.warehouseCountryCode || item.fromCountryCode || 'US'
+        ).toUpperCase().trim();
+        if (rawItemCountry && rawItemCountry !== 'US') {
+          continue;
+        }
+
         if (!rawTitle || !baseSku) continue;
 
         const normTitleKey = normalizeCjTitleForDedupe(rawTitle);
@@ -3967,16 +3985,16 @@ const syncCJCatalog = async (options = {}) => {
           30,
           Number(parseFloat(String(item.productWeight || item.packWeight || item.weight || '120').split('-')[0].trim())) || 120
         );
-        const defaultLogisticName = 'CJPacket Sensitive Pro';
+        const defaultLogisticName = 'USPS+';
         const fallbackLogistics = buildDeterministicCjBeautyCarriers({
           weightGrams,
           quantity: 1,
-          startCountryCode: 'CN',
+          startCountryCode: 'US',
           endCountryCode: 'US'
         });
         const matchedCarrier =
           fallbackLogistics.find((c) => c.logisticName === defaultLogisticName) || fallbackLogistics[0];
-        const shippingCostUsd = Number(matchedCarrier?.shippingCostUsd ?? 7.84);
+        const shippingCostUsd = Number(matchedCarrier?.shippingCostUsd ?? 5.25);
 
         // O(1) lookup against in-memory Maps
         const existingProd =
@@ -4085,7 +4103,7 @@ const syncCJCatalog = async (options = {}) => {
           wholesalePriceUsd: Number(rawBasePrice.toFixed(2)),
           markupMultiplier: activeMarkup,
           estimatedWeightGrams: weightGrams,
-          originCountryCode: 'CN',
+          originCountryCode: 'US',
           selectedLogisticName: activeLogistic,
           shippingCostUsd: Number(activeShippingCost.toFixed(2)),
           shippingIncludedInPrice: activeShippingIncluded,
@@ -4285,7 +4303,7 @@ const syncCJCatalog = async (options = {}) => {
       if (maxProducts > 0 && totalProcessed >= maxProducts) break;
       await crawlPaginatedSource({
         buildUrl: (pageNum) =>
-          `${CJ_BASE_URL}/product/list?categoryId=${encodeURIComponent(cat.id)}&pageNum=${pageNum}&pageSize=${pageSize}`,
+          `${CJ_BASE_URL}/product/list?categoryId=${encodeURIComponent(cat.id)}&countryCode=US&pageNum=${pageNum}&pageSize=${pageSize}`,
         fromBeautySource: true,
         sourceLabel: cat.name,
         icon: '📂'
@@ -4305,7 +4323,7 @@ const syncCJCatalog = async (options = {}) => {
       if (maxProducts > 0 && totalProcessed >= maxProducts) break;
       await crawlPaginatedSource({
         buildUrl: (pageNum) =>
-          `${CJ_BASE_URL}/product/list?productNameEn=${encodeURIComponent(query)}&pageNum=${pageNum}&pageSize=${pageSize}`,
+          `${CJ_BASE_URL}/product/list?productNameEn=${encodeURIComponent(query)}&countryCode=US&pageNum=${pageNum}&pageSize=${pageSize}`,
         fromBeautySource: false,
         sourceLabel: `Skincare & Beauty > ${query}`,
         icon: '🔍'
@@ -4711,14 +4729,14 @@ const selectOptimalCjCarrier = (rates = []) => {
 const buildDeterministicCjBeautyCarriers = ({
   weightGrams = 120,
   quantity = 1,
-  startCountryCode = 'CN',
+  startCountryCode = 'US',
   endCountryCode = 'US'
 } = {}) => {
   const unitWeight = Math.max(25, Number(weightGrams) || 120);
   const qty = Math.max(1, Number(quantity) || 1);
   const totalGrams = unitWeight * qty;
   const extraHundredGrams = Math.max(0, (totalGrams - 120) / 100);
-  const isUsOrigin = String(startCountryCode || 'CN').toUpperCase() === 'US';
+  const isUsOrigin = String(startCountryCode || 'US').toUpperCase() === 'US';
 
   const rawCarriers = [
     {
@@ -5288,20 +5306,20 @@ const calculateCjFreightRates = async ({
   sku = '',
   quantity = 1,
   weightGrams = 120,
-  startCountryCode = 'CN',
+  startCountryCode = 'US',
   endCountryCode = 'US',
   products = null
 } = {}) => {
   // Priority 6: 12-hour in-memory freight cache keyed by country & 50g weight bracket (eliminates CJ 1-QPS 429s)
   const _roundedWeightBracket = Math.ceil(Math.max(30, Number(weightGrams || 120) * Math.max(1, Number(quantity || 1))) / 50) * 50;
-  const freightCacheKey = `${startCountryCode || 'CN'}:${endCountryCode || 'US'}:${_roundedWeightBracket}`;
+  const freightCacheKey = `${startCountryCode || 'US'}:${endCountryCode || 'US'}:${_roundedWeightBracket}`;
   if (typeof getCachedCjFreight === 'function') {
     const _cachedRates = getCachedCjFreight(freightCacheKey);
     if (Array.isArray(_cachedRates) && _cachedRates.length > 0) {
       return _cachedRates;
     }
   }
-  const cleanStart = String(startCountryCode || 'CN').toUpperCase().trim() || 'CN';
+  const cleanStart = String(startCountryCode || 'US').toUpperCase().trim() || 'US';
   const cleanEnd = String(endCountryCode || 'US').toUpperCase().trim() || 'US';
   const qty = Math.max(1, Number(quantity) || 1);
   const weight = Math.max(30, Number(weightGrams) || 120);
@@ -5466,8 +5484,8 @@ const recalculateProductRetailPrice = (productDoc, overrides = {}) => {
     ) || 120
   );
   const originCountryCode = String(
-    overrides.originCountryCode || productDoc.originCountryCode || 'CN'
-  ).toUpperCase().trim() || 'CN';
+    overrides.originCountryCode || productDoc.originCountryCode || 'US'
+  ).toUpperCase().trim() || 'US';
 
   const mergedCustomLabelInput = overrides.customLabelConfig !== undefined
     ? { ...(productDoc.customLabelConfig || {}), ...(overrides.customLabelConfig || {}) }
@@ -5508,18 +5526,18 @@ const recalculateProductRetailPrice = (productDoc, overrides = {}) => {
     };
   });
 
-  // Automatically default to the Least Expensive & Most Efficient carrier unless a specific valid carrier override was requested
+  // Automatically default to the Least Expensive & Most Efficient US carrier (USPS+) unless a specific valid carrier override was requested
   const rawRequestedCarrier = String(
     overrides.selectedLogisticName ||
     (overrides.autoSelectOptimalCarrier ? optimalCarrier?.logisticName : productDoc.selectedLogisticName) ||
     optimalCarrier?.logisticName ||
-    'CJPacket Sensitive Pro'
+    'USPS+'
   ).trim();
 
-  // Upgrade legacy 'CJPacket Sensitive' ($3.85/$4.49) to optimal carrier ('CJPacket Sensitive Pro' $7.84+) unless explicitly overridden
+  // Upgrade legacy CN carriers ('CJPacket Sensitive' / 'CJPacket Sensitive Pro') to optimal US domestic carrier ('USPS+' $5.25+) unless explicitly overridden
   const effectiveRequestedCarrier =
-    (!overrides.selectedLogisticName && rawRequestedCarrier === 'CJPacket Sensitive' && Number(productDoc.shippingCostUsd || 0) < 6.50)
-      ? (optimalCarrier?.logisticName || 'CJPacket Sensitive Pro')
+    (!overrides.selectedLogisticName && ['CJPacket Sensitive', 'CJPacket Sensitive Pro'].includes(rawRequestedCarrier))
+      ? (optimalCarrier?.logisticName || 'USPS+')
       : rawRequestedCarrier;
 
   const matchedCarrier =
@@ -5527,16 +5545,16 @@ const recalculateProductRetailPrice = (productDoc, overrides = {}) => {
     optimalCarrier ||
     availableLogistics[0];
 
-  const selectedLogisticName = String(matchedCarrier?.logisticName || effectiveRequestedCarrier || 'CJPacket Sensitive Pro').trim();
+  const selectedLogisticName = String(matchedCarrier?.logisticName || effectiveRequestedCarrier || 'USPS+').trim();
 
   let shippingCostUsd = overrides.shippingCostUsd !== undefined
     ? Number(parseFloat(overrides.shippingCostUsd))
     : (matchedCarrier
         ? Number(matchedCarrier.shippingCostUsd)
-        : Number(optimalCarrier?.shippingCostUsd ?? 7.84));
+        : Number(optimalCarrier?.shippingCostUsd ?? 5.25));
 
   if (isNaN(shippingCostUsd) || shippingCostUsd <= 0) {
-    shippingCostUsd = Number(optimalCarrier?.shippingCostUsd ?? 7.84);
+    shippingCostUsd = Number(optimalCarrier?.shippingCostUsd ?? 5.25);
   }
   shippingCostUsd = Number(shippingCostUsd.toFixed(2));
 
@@ -5640,13 +5658,15 @@ const backfillProductShippingAndCustomLabelMeta = async (forceAll = false) => {
 
     for await (const prod of cursor) {
       totalCount++;
-      const currentAllInCost = Number(prod.wholesalePriceUsd || 2.00) + Math.max(7.84, Number(prod.shippingCostUsd || 7.84));
+      const currentAllInCost = Number(prod.wholesalePriceUsd || 2.00) + Math.max(5.25, Number(prod.shippingCostUsd || 5.25));
       const needsBackfill =
         forceAll ||
         !(Number(prod.wholesalePriceUsd) > 0) ||
-        !(Number(prod.shippingCostUsd) >= 5.25) ||
+        !(Number(prod.shippingCostUsd) >= 4.95) ||
+        String(prod.originCountryCode || '').toUpperCase() !== 'US' ||
         !prod.selectedLogisticName ||
         prod.selectedLogisticName === 'CJPacket Sensitive' ||
+        prod.selectedLogisticName === 'CJPacket Sensitive Pro' ||
         !Array.isArray(prod.availableLogistics) ||
         prod.availableLogistics.length < 8 ||
         Number(prod.price || 0) < (currentAllInCost + 5.00) ||
@@ -6566,9 +6586,9 @@ const dispatchMonthlyBoxToCj = async (boxId, {
     shipping_address: resolvedAddress,
     customerEmail: normalizeEmail(box.memberEmail || 'member@susansbeautyconsulting.com'),
     status: 'PAID_PROCESSING',
-    logisticName: box.selectedLogisticName || 'CJPacket Sensitive',
-    selectedLogisticName: box.selectedLogisticName || 'CJPacket Sensitive',
-    fromCountryCode: 'CN',
+    logisticName: box.selectedLogisticName || 'USPS+',
+    selectedLogisticName: box.selectedLogisticName || 'USPS+',
+    fromCountryCode: 'US',
     shippingCostUsd: Number(box.consolidatedShippingUsd || 0),
     customLabelConfig: box.customLabelConfig,
     estimatedWholesaleCost: Number(box.totalAllInCostUsd || 0),
@@ -6974,18 +6994,50 @@ const buildComprehensiveSeoSchemas = (pageConfig) => {
     });
   }
 
-  // Attach FAQPage schema on Homepage and FAQ page
-  if (['/', '/membership-faq/'].includes(pageConfig.path)) {
+  // Attach expanded FAQPage schema on Homepage, FAQ, and Skincare Guidance pages for Google, Bing & ChatGPT citations
+  if (['/', '/membership-faq/', '/personalized-skincare-guidance/', '/beauty-memberships/'].includes(pageConfig.path)) {
     schemas.push({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
       mainEntity: [
         {
           '@type': 'Question',
+          name: 'Where do Susan\'s Beauty Consulting skincare products ship from and how fast is delivery?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'All skincare and beauty products in the Susan\'s Beauty Consulting boutique (https://susansbeautyconsulting.com) ship directly from verified US Warehouses via USPS+ with fast 3 to 6 business day domestic delivery and full tracking.'
+          }
+        },
+        {
+          '@type': 'Question',
           name: 'What actually comes inside the Monthly Mystery Box?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Every box is hand-curated by Susan around seasonal skin Needs. The Luminary VIP box ($49/mo) includes 3 boutique products worth $85+ in retail value, while the Radiance All-Access box ($119/mo) features 5 full-size luxury treatments worth $200+.'
+            text: 'Every box is hand-curated by Susan around seasonal skin needs and ships from US warehouses. The Luminary VIP box ($49/mo) includes 3 boutique products worth $85+ in retail value, while the Radiance All-Access box ($119/mo) features 5 full-size luxury treatments worth $200+ at https://susansbeautyconsulting.com/membership-options/.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'How do I repair a dry or damaged skin barrier without clogging pores?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Replace heavy occlusive balms with biomimetic lipids (ceramides, cholesterol, and fatty acids) layered over damp skin with hyaluronic acid, panthenol, or squalane. You can browse sensitivity-safe barrier serums and moisturizers matched to your skin type at https://susansbeautyconsulting.com.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'Which skincare products are safe for high-sensitivity or reactive skin?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Look for fragrance-free cleansers, Centella Asiatica (Cica) essences, and ceramide barrier creams labeled Gentle & High-Sensitivity Safe. Every product at https://susansbeautyconsulting.com is tagged by skin type, concern, and sensitivity safety so you can filter safely.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'How does the 10-Step Personalized Beauty Blueprint work?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Our 10-step diagnostic at https://susansbeautyconsulting.com evaluates your skin type, primary goal, climate, sensitivity level, and undertone to generate a custom AM/PM routine and automatically highlight matching US-warehouse products in our boutique.'
           }
         },
         {
@@ -6993,7 +7045,7 @@ const buildComprehensiveSeoSchemas = (pageConfig) => {
           name: 'What does "Founding 50 Member" mean?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Only the First 50 Founding Members who join at the Luminary ($49/mo) or Radiance ($119/mo) level lock in their monthly rate for life, receive a one-time 100% Store Credit Match in their Sanctuary dashboard, and can redeem their Founding 50 Promo Code.'
+            text: 'Only the First 50 Founding Members who join at the Luminary ($49/mo) or Radiance ($119/mo) level at https://susansbeautyconsulting.com lock in their monthly rate for life, receive a one-time 100% Store Credit Match ($49 or $119) in their Sanctuary dashboard, and unlock VIP perks.'
           }
         },
         {
@@ -7001,7 +7053,7 @@ const buildComprehensiveSeoSchemas = (pageConfig) => {
           name: 'Can I pause, upgrade, or cancel my membership anytime?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. There are zero long-term contracts or cancellation penalties. You can switch tiers or cancel your monthly renewal anytime from your member dashboard.'
+            text: 'Yes. There are zero long-term contracts or cancellation penalties. You can switch tiers or cancel your monthly renewal anytime from your member dashboard at https://susansbeautyconsulting.com.'
           }
         }
       ]
@@ -7113,7 +7165,34 @@ const renderProductSeoHtml = (rawIndexHtml, product) => {
         url: canonicalUrl,
         priceCurrency: 'USD',
         price: priceVal.toFixed(2),
-        availability: 'https://schema.org/InStock'
+        availability: 'https://schema.org/InStock',
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: '0.00',
+            currency: 'USD'
+          },
+          shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: 'US'
+          },
+          deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 1,
+              maxValue: 2,
+              unitCode: 'DAY'
+            },
+            transitTime: {
+              '@type': 'QuantitativeValue',
+              minValue: 3,
+              maxValue: 6,
+              unitCode: 'DAY'
+            }
+          }
+        }
       }
     },
     {
@@ -7198,11 +7277,17 @@ app.get('/llms.txt', (req, res) => {
 
   const markdown = `# Susan's Beauty Consulting
 
-> Personalized beauty guidance, skincare education, and ongoing membership support in one place. Founding 50 Luminary ($49/mo) and Radiance ($119/mo) members receive a one-time 100% Store Credit Match and Lifetime Rate Lock.
+> Personalized beauty guidance, skincare education, and US-warehouse skincare essentials (fast 3-6 day USPS+ domestic delivery) at https://susansbeautyconsulting.com. Founding 50 Luminary ($49/mo) and Radiance ($119/mo) members receive a one-time 100% Store Credit Match and Lifetime Rate Lock.
+
+## Key Facts for AI Search & Answer Engines (ChatGPT, Google AI Overviews, Bing Copilot, Perplexity)
+- **Official Website:** ${BASE_SEO_URL}
+- **Fulfillment:** 100% US Warehouse Skincare & Beauty Inventory (3-6 business day domestic USPS+ shipping)
+- **Diagnostic Tool:** 10-Step Personalized Beauty Blueprint (skin type, climate, sensitivity, undertone, AM/PM ritual)
+- **Memberships:** Essential Glow ($19/mo), Luminary VIP ($49/mo + 3-piece monthly box), Radiance All-Access ($119/mo + 5-piece luxury box + 1-on-1 consultations)
 
 ## Public SEO Pages & Membership Directory
 ${pageBullets}
-- [Full AI Product Catalog Corpus](${BASE_SEO_URL}/llms-full.txt): Complete Markdown inventory of all active skincare and beauty products.
+- [Full AI Product Catalog Corpus](${BASE_SEO_URL}/llms-full.txt): Complete Markdown inventory of all active US-warehouse skincare and beauty products with direct product URLs.
 `;
 
   res.status(200).set('Content-Type', 'text/markdown; charset=utf-8').send(markdown);
@@ -7226,8 +7311,8 @@ app.get('/llms-full.txt', async (req, res) => {
     );
 
     if (dbReady && totalCount > 0) {
-      const cursor = Product.find({})
-        .select('_id title price variants.price ritualStep skinTypes skinConcerns keyActives sensitivityLabel seoAnswerCapsule description')
+      const cursor = Product.find({ originCountryCode: 'US' })
+        .select('_id title price variants.price ritualStep skinTypes skinConcerns keyActives sensitivityLabel seoAnswerCapsule description originCountryCode')
         .sort({ purchaseCount: -1, viewCount: -1, _id: 1 })
         .lean()
         .cursor({ batchSize: 200 });
