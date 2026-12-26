@@ -52,8 +52,8 @@ const AboutSusan = ({
     >
       <div
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1.5px solid #E8C5C8',
+          backgroundColor: '#230A36',
+          border: '1.5px solid #6B468C',
           borderRadius: '24px',
           padding: '36px 30px',
           boxShadow: '0 12px 34px rgba(179, 139, 143, 0.16)'
@@ -62,9 +62,9 @@ const AboutSusan = ({
         <div
           style={{
             display: 'inline-block',
-            backgroundColor: '#FFF0F2',
-            color: '#B38B8F',
-            border: '1px solid #B38B8F',
+            backgroundColor: '#2D0F49',
+            color: '#E6C27A',
+            border: '1px solid #E6C27A',
             borderRadius: '20px',
             padding: '5px 14px',
             fontFamily: 'sans-serif',
@@ -91,7 +91,7 @@ const AboutSusan = ({
               style={{
                 fontFamily: "'Cormorant Garamond', serif",
                 fontSize: '2.25rem',
-                color: '#5C5454',
+                color: '#F5E9FF',
                 margin: '0 0 12px 0',
                 lineHeight: '1.2'
               }}
@@ -103,7 +103,7 @@ const AboutSusan = ({
               style={{
                 fontFamily: 'sans-serif',
                 fontSize: '0.96rem',
-                color: '#5C5454',
+                color: '#F5E9FF',
                 lineHeight: '1.7',
                 margin: '0 0 14px 0'
               }}
@@ -115,7 +115,7 @@ const AboutSusan = ({
               style={{
                 fontFamily: 'sans-serif',
                 fontSize: '0.95rem',
-                color: '#736A6A',
+                color: '#D6C3E8',
                 lineHeight: '1.7',
                 margin: '0 0 20px 0'
               }}
@@ -128,7 +128,7 @@ const AboutSusan = ({
                 type="button"
                 onClick={handlePrimaryAction}
                 style={{
-                  background: 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)',
+                  background: 'linear-gradient(135deg, #E6C27A 0%, #C99B42 100%)',
                   color: '#FFFFFF',
                   border: 'none',
                   borderRadius: '28px',
@@ -146,7 +146,7 @@ const AboutSusan = ({
                 style={{
                   fontFamily: 'sans-serif',
                   fontSize: '0.82rem',
-                  color: '#8A797A',
+                  color: '#BFA6D6',
                   fontWeight: 600
                 }}
               >
@@ -157,8 +157,8 @@ const AboutSusan = ({
 
           <div
             style={{
-              backgroundColor: '#FFF9F9',
-              border: '1px solid #E8C5C8',
+              backgroundColor: '#1F0933',
+              border: '1px solid #6B468C',
               borderRadius: '20px',
               padding: '22px 20px',
               display: 'flex',
@@ -168,7 +168,7 @@ const AboutSusan = ({
           >
             <div
               style={{
-                borderBottom: '1px solid #E8C5C8',
+                borderBottom: '1px solid #6B468C',
                 paddingBottom: '12px',
                 marginBottom: '2px'
               }}
@@ -178,7 +178,7 @@ const AboutSusan = ({
                   fontFamily: "'Cormorant Garamond', serif",
                   fontSize: '1.45rem',
                   fontWeight: 'bold',
-                  color: '#5C5454'
+                  color: '#F5E9FF'
                 }}
               >
                 Why Women 35–65 Trust Susan’s Sanctuary
@@ -187,7 +187,7 @@ const AboutSusan = ({
                 style={{
                   fontFamily: 'sans-serif',
                   fontSize: '0.8rem',
-                  color: '#8A797A'
+                  color: '#BFA6D6'
                 }}
               >
                 Clinical Barrier Science • Zero Retail Markup Guessing
@@ -198,7 +198,7 @@ const AboutSusan = ({
               <div
                 key={index}
                 style={{
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: '#230A36',
                   border: '1px solid #F0D9DC',
                   borderRadius: '14px',
                   padding: '12px 14px'
@@ -209,7 +209,7 @@ const AboutSusan = ({
                     fontFamily: "'Cormorant Garamond', serif",
                     fontSize: '1.12rem',
                     fontWeight: 'bold',
-                    color: '#5C5454',
+                    color: '#F5E9FF',
                     marginBottom: '4px'
                   }}
                 >
@@ -219,7 +219,7 @@ const AboutSusan = ({
                   style={{
                     fontFamily: 'sans-serif',
                     fontSize: '0.83rem',
-                    color: '#736A6A',
+                    color: '#D6C3E8',
                     lineHeight: '1.5'
                   }}
                 >

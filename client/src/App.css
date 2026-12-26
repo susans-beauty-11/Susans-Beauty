@@ -322,3 +322,55 @@ textarea:focus {
   animation: sbcStarlightPulse 6s ease-in-out infinite;
 }
 /* === SBC SUPERSTAR BOXES END === */
+
+/* [SBC_ROYAL_PLUM_GOLD_THEME_START] */
+:root {
+  --sbc-plum-deepest: #140522;
+  --sbc-plum-bg: #230A36;
+  --sbc-plum-card: #2B0D44;
+  --sbc-plum-elevated: #361254;
+  --sbc-gold-primary: #E6C27A;
+  --sbc-gold-light: #FFF3D1;
+  --sbc-gold-rich: #C99B42;
+  --sbc-text-ivory: #F8EEFF;
+  --sbc-text-muted: #D2BEE6;
+  --sbc-border-gold: rgba(230, 194, 122, 0.45);
+}
+
+html, body, #root {
+  background: radial-gradient(circle at 50% 12%, #351152 0%, #230A36 48%, #130420 100%) fixed !important;
+  background-color: #230A36 !important;
+  color: #F8EEFF !important;
+}
+
+input, select, textarea {
+  background-color: #190629 !important;
+  color: #FFF3D1 !important;
+  border-color: rgba(230, 194, 122, 0.55) !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #B49ACA !important;
+}
+
+/* High-contrast dark plum ink on solid champagne-gold buttons */
+button[style*="#E6C27A"],
+button[style*="#e6c27a"],
+a[style*="#E6C27A"] {
+  color: #160624 !important;
+  font-weight: 700 !important;
+}
+
+/* Subtle champagne-gold scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #140522;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #E6C27A, #B88934);
+  border-radius: 999px;
+}
+/* [SBC_ROYAL_PLUM_GOLD_THEME_END] */

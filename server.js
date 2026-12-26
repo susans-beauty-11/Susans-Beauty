@@ -6629,11 +6629,11 @@ const dispatchMonthlyBoxToCj = async (boxId, {
       .join('');
     const subj = `✧ Your ${box.billingMonth} ${tierTitle} Ritual Box Has Been Dispatched!`;
     const html = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Your Monthly Ritual Box is On Its Way ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Your Monthly Ritual Box is On Its Way ✧</h2>
         <p style="font-size: 1.05rem; line-height: 1.6;">Dear ${escapeHtml(box.memberName || 'Member')},</p>
         <p style="font-size: 1.05rem; line-height: 1.6;">Susan has curated and dispatched your <strong>${escapeHtml(tierTitle)} Ritual Box</strong> for <strong>${escapeHtml(box.billingMonth)}</strong> tailored to your Beauty Blueprint (${escapeHtml(box.blueprintSnapshot?.archetypeTitle || 'Personal Sanctuary')}):</p>
-        <div style="background-color: #FFF0F2; padding: 18px; border-radius: 12px; margin: 18px 0;">
+        <div style="background-color: #2E0F49; padding: 18px; border-radius: 12px; margin: 18px 0;">
           <ul style="margin: 0; padding-left: 20px; line-height: 1.5;">${itemListHtml}</ul>
           <p style="margin: 12px 0 0 0; font-size: 0.9rem; color: #8A797A;"><strong>Carrier:</strong> ${escapeHtml(box.selectedLogisticName)} • <strong>Packaging:</strong> ${escapeHtml(box.customLabelConfig?.packagingName || "Susan's Rose-Gold Custom Box")}</p>
         </div>
@@ -7055,12 +7055,12 @@ const buildComprehensiveSeoSchemas = (pageConfig) => {
 // Builds the crawlable semantic HTML block injected inside <div id="root">...</div>
 const buildCrawlableSeoBodyHtml = (pageConfig) => {
   const navLinks = Object.values(PUBLIC_SEO_PAGES)
-    .map((p) => `<a href="${p.path}" style="color:#B38B8F;margin:0 8px;">${p.breadcrumbName}</a>`)
+    .map((p) => `<a href="${p.path}" style="color:#E6C27A;margin:0 8px;">${p.breadcrumbName}</a>`)
     .join(' | ');
 
   return `
-    <div class="seo-prerendered-shell" style="max-width:960px;margin:0 auto;padding:40px 24px;font-family:'Cormorant Garamond',Georgia,serif;color:#5C5454;line-height:1.7;">
-      <header style="border-bottom:1px solid #E8C5C8;padding-bottom:18px;margin-bottom:28px;text-align:center;">
+    <div class="seo-prerendered-shell" style="max-width:960px;margin:0 auto;padding:40px 24px;font-family:'Cormorant Garamond',Georgia,serif;color:#F8EEFF;line-height:1.7;">
+      <header style="border-bottom:1px solid #6B468C;padding-bottom:18px;margin-bottom:28px;text-align:center;">
         <nav aria-label="Primary SEO Navigation" style="font-size:0.95rem;line-height:1.8;">
           ${navLinks}
         </nav>
@@ -7069,7 +7069,7 @@ const buildCrawlableSeoBodyHtml = (pageConfig) => {
         <h1 style="color:#2C1E18;font-size:2.4rem;margin-bottom:14px;">${pageConfig.h1}</h1>
         ${pageConfig.bodyHtml}
       </main>
-      <footer style="margin-top:48px;padding-top:20px;border-top:1px solid #E8C5C8;text-align:center;font-size:0.9rem;color:#8A797A;">
+      <footer style="margin-top:48px;padding-top:20px;border-top:1px solid #6B468C;text-align:center;font-size:0.9rem;color:#8A797A;">
         <p>&copy; ${new Date().getFullYear()} Susan's Beauty Consulting. Personalized beauty guidance, skincare education, and ongoing membership support.</p>
       </footer>
     </div>`;
@@ -7195,11 +7195,11 @@ const renderProductSeoHtml = (rawIndexHtml, product) => {
   ];
 
   const crawlableBody = `
-    <div class="seo-prerendered-shell" style="max-width:860px;margin:0 auto;padding:40px 24px;font-family:'Cormorant Garamond',Georgia,serif;color:#5C5454;line-height:1.7;">
-      <nav aria-label="Breadcrumb" style="margin-bottom:16px;font-size:0.95rem;"><a href="/" style="color:#B38B8F;">Home</a> / <span>${escapeHtml(titleText)}</span></nav>
+    <div class="seo-prerendered-shell" style="max-width:860px;margin:0 auto;padding:40px 24px;font-family:'Cormorant Garamond',Georgia,serif;color:#F8EEFF;line-height:1.7;">
+      <nav aria-label="Breadcrumb" style="margin-bottom:16px;font-size:0.95rem;"><a href="/" style="color:#E6C27A;">Home</a> / <span>${escapeHtml(titleText)}</span></nav>
       <main>
         <h1 style="color:#2C1E18;font-size:2.2rem;margin-bottom:10px;">${escapeHtml(titleText)}</h1>
-        <p style="font-size:1.35rem;color:#B38B8F;font-weight:bold;">$${priceVal.toFixed(2)} USD</p>
+        <p style="font-size:1.35rem;color:#E6C27A;font-weight:bold;">$${priceVal.toFixed(2)} USD</p>
         <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(titleText)}" style="max-width:360px;width:100%;border-radius:16px;margin:14px 0;" />
         <p>${escapeHtml(cleanDesc || metaDesc)}</p>
         <ul>
@@ -7208,7 +7208,7 @@ const renderProductSeoHtml = (rawIndexHtml, product) => {
           <li><strong>Target Skin Concerns:</strong> ${escapeHtml(concerns)}</li>
           <li><strong>Key Actives:</strong> ${escapeHtml(actives)}</li>
         </ul>
-        <p><a href="/" style="color:#B38B8F;">Explore Susan's Beauty Consulting Sanctuary</a> | <a href="/membership-options/" style="color:#B38B8F;">Compare Membership Tiers</a></p>
+        <p><a href="/" style="color:#E6C27A;">Explore Susan's Beauty Consulting Sanctuary</a> | <a href="/membership-options/" style="color:#E6C27A;">Compare Membership Tiers</a></p>
       </main>
     </div>`;
 
@@ -7249,11 +7249,11 @@ const renderNotFoundSeoHtml = (requestedPath = '') => `<!DOCTYPE html>
   <title>Page Not Found | Susan's Beauty Consulting</title>
   <meta name="robots" content="noindex, follow" />
 </head>
-<body style="margin:0;padding:48px 20px;background:#FFF9F9;font-family:Georgia,serif;color:#5C5454;text-align:center;">
-  <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1.5px solid #E8C5C8;border-radius:22px;padding:36px;">
-    <h1 style="color:#B38B8F;margin-top:0;">Page Not Found (404)</h1>
+<body style="margin:0;padding:48px 20px;background:#230A36;font-family:Georgia,serif;color:#F8EEFF;text-align:center;">
+  <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1.5px solid #6B468C;border-radius:22px;padding:36px;">
+    <h1 style="color:#E6C27A;margin-top:0;">Page Not Found (404)</h1>
     <p style="font-family:sans-serif;font-size:0.95rem;color:#736A6A;">We could not find <code>${escapeHtml(requestedPath)}</code> at Susan's Beauty Consulting.</p>
-    <p style="margin-top:24px;"><a href="/" style="display:inline-block;background:#B38B8F;color:#FFFFFF;text-decoration:none;padding:11px 24px;border-radius:24px;font-family:sans-serif;font-weight:bold;">Return to Susan's Sanctuary →</a></p>
+    <p style="margin-top:24px;"><a href="/" style="display:inline-block;background:#E6C27A;color:#FFFFFF;text-decoration:none;padding:11px 24px;border-radius:24px;font-family:sans-serif;font-weight:bold;">Return to Susan's Sanctuary →</a></p>
   </div>
 </body>
 </html>`;
@@ -9048,8 +9048,8 @@ app.post('/api/admin/send-email', authenticateToken, requireAdmin, async (req, r
 
     const safeHtmlBody = escapeHtml(cleanBody);
     const htmlContent = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 40px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 40px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
         <div style="font-size: 1.1rem; line-height: 1.6; white-space: pre-wrap;">${safeHtmlBody}</div>
         <p style="font-size: 0.9rem; color: #8A797A; margin-top: 40px; text-align: center;">Warmly,<br>Susan</p>
       </div>
@@ -9292,14 +9292,14 @@ app.post('/api/admin/inbox/emails/:id/reply', authenticateToken, requireAdmin, a
     const safeQuotedHtml = escapeHtml(quotedOriginalText);
 
     const htmlContent = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 40px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 40px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
         <div style="font-size: 1.08rem; line-height: 1.65; white-space: pre-wrap;">${safeReplyHtml}</div>
         <p style="font-size: 0.95rem; color: #8A797A; margin-top: 32px; text-align: center;">Warmly,<br>Susan<br>Susan's Beauty Consulting</p>
         ${quotedOriginalText ? `
-          <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #E8C5C8; font-size: 0.88rem; color: #8A797A;">
+          <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #6B468C; font-size: 0.88rem; color: #8A797A;">
             <p style="margin: 0 0 8px 0; font-style: italic;">On ${escapeHtml(receivedDateLabel)}, ${escapeHtml(inbound.fromName || inbound.fromEmail)} &lt;${escapeHtml(inbound.fromEmail)}&gt; wrote:</p>
-            <blockquote style="margin: 0; padding-left: 12px; border-left: 2px solid #E8C5C8; white-space: pre-wrap;">${safeQuotedHtml}</blockquote>
+            <blockquote style="margin: 0; padding-left: 12px; border-left: 2px solid #6B468C; white-space: pre-wrap;">${safeQuotedHtml}</blockquote>
           </div>
         ` : ''}
       </div>
@@ -11340,12 +11340,12 @@ const processScheduledOutreachSends = async ({ maxPerTick = 3, onlyCampaignId = 
         const fullPlainText = `${bodyText}\n\n---\nSusan's Beauty Consulting • Kansas\nPrefer not to hear from us? Unsubscribe in 1 click: ${unsubUrl}`;
         const escapedBodyHtml = (typeof escapeHtml === 'function' ? escapeHtml(bodyText) : bodyText.replace(/</g, '&lt;')).replace(/\n/g, '<br/>');
         const htmlContent = `
-          <div style="font-family: Georgia, serif; color: #5C5454; max-width: 600px; margin: 0 auto; line-height: 1.65; font-size: 15px;">
+          <div style="font-family: Georgia, serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; line-height: 1.65; font-size: 15px;">
             <div style="padding: 8px 0 18px 0;">${escapedBodyHtml}</div>
-            <hr style="border: none; border-top: 1px solid #E8C5C8; margin: 18px 0;" />
+            <hr style="border: none; border-top: 1px solid #6B468C; margin: 18px 0;" />
             <p style="font-family: sans-serif; font-size: 11px; color: #8A797A; margin: 0;">
               Sent with care by <strong>Susan's Beauty Consulting</strong> • Personalized Luxury Skincare (Kansas, USA).<br/>
-              Not interested? <a href="${unsubUrl}" style="color: #B38B8F;">Unsubscribe with one click</a> and we will never email you again.
+              Not interested? <a href="${unsubUrl}" style="color: #E6C27A;">Unsubscribe with one click</a> and we will never email you again.
             </p>
           </div>
         `;
@@ -11628,9 +11628,9 @@ app.get('/api/outreach/unsubscribe/:token', async (req, res) => {
     return res.status(200).set('Content-Type', 'text/html; charset=utf-8').send(`<!DOCTYPE html>
       <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
       <title>Unsubscribed | Susan's Beauty Consulting</title></head>
-      <body style="margin:0;padding:48px 20px;background:#FFF9F9;font-family:Georgia,serif;color:#5C5454;text-align:center;">
-        <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1.5px solid #E8C5C8;border-radius:22px;padding:34px;">
-          <h1 style="color:#B38B8F;margin-top:0;">You Have Been Unsubscribed</h1>
+      <body style="margin:0;padding:48px 20px;background:#230A36;font-family:Georgia,serif;color:#F8EEFF;text-align:center;">
+        <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1.5px solid #6B468C;border-radius:22px;padding:34px;">
+          <h1 style="color:#E6C27A;margin-top:0;">You Have Been Unsubscribed</h1>
           <p style="font-family:sans-serif;font-size:0.94rem;color:#736A6A;line-height:1.6;">
             Your email address has been immediately removed from all outreach lists at <strong>Susan's Beauty Consulting</strong>. You will not receive further outreach emails from us.
           </p>
@@ -14249,8 +14249,8 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
           } else {
             const safeHtmlBody = escapeHtml(cleanBody);
             const htmlContent = `
-              <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 40px; border-radius: 15px;">
-                <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
+              <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 40px; border-radius: 15px;">
+                <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
                 <div style="font-size: 1.1rem; line-height: 1.6; white-space: pre-wrap;">${safeHtmlBody}</div>
                 <p style="font-size: 0.9rem; color: #8A797A; margin-top: 40px; text-align: center;">Warmly,<br>Susan</p>
               </div>
@@ -14339,14 +14339,14 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
               if (clientUser.email) {
                 const formattedTime = formatCentralDateTime(start);
                 const html = `
-                  <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-                    <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Your 1-on-1 Consultation is Scheduled ✧</h2>
+                  <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+                    <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Your 1-on-1 Consultation is Scheduled ✧</h2>
                     <p style="font-size: 1.05rem; line-height: 1.6;">Dear ${escapeHtml(clientUser.name || 'Member')},</p>
                     <p style="font-size: 1.05rem; line-height: 1.6;">Susan has scheduled a private consultation with you:</p>
-                    <div style="background-color: #FFF0F2; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                    <div style="background-color: #2E0F49; padding: 15px; border-radius: 10px; margin: 20px 0;">
                       <p style="margin: 5px 0;"><strong>Date & Time:</strong> ${escapeHtml(formattedTime)}</p>
                       ${notes ? `<p style="margin: 5px 0;"><strong>Notes:</strong> ${escapeHtml(notes)}</p>` : ''}
-                      <p style="margin: 5px 0;"><strong>Video Sanctuary Link:</strong> <a href="${escapeHtml(newAppt.meetingLink)}" style="color: #B38B8F;">${escapeHtml(newAppt.meetingLink)}</a></p>
+                      <p style="margin: 5px 0;"><strong>Video Sanctuary Link:</strong> <a href="${escapeHtml(newAppt.meetingLink)}" style="color: #E6C27A;">${escapeHtml(newAppt.meetingLink)}</a></p>
                     </div>
                   </div>
                 `;
@@ -14420,8 +14420,8 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
               const shortCode = String(ord._id).slice(-6).toUpperCase();
               const subj = `✧ Order Update (#${shortCode}): ${ord.status}`;
               const html = `
-                <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-                  <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Your Ritual Order Update ✧</h2>
+                <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+                  <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Your Ritual Order Update ✧</h2>
                   <p style="font-size: 1.05rem; line-height: 1.6;">Susan has updated your order <strong>#${shortCode}</strong> to <strong>${escapeHtml(ord.status)}</strong>.</p>
                   ${ord.tracking_code ? `<p style="font-size: 1.05rem;"><strong>Tracking Number:</strong> ${escapeHtml(ord.tracking_code)}</p>` : ''}
                 </div>
@@ -14830,8 +14830,8 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
                 const replySubj = /^re:/i.test(baseSubj) ? baseSubj : `Re: ${baseSubj}`;
                 const safeHtml = escapeHtml(cleanReply);
                 const html = `
-                  <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 40px; border-radius: 15px;">
-                    <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
+                  <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 40px; border-radius: 15px;">
+                    <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Susan's Beauty Consulting ✧</h2>
                     <div style="font-size: 1.08rem; line-height: 1.65; white-space: pre-wrap;">${safeHtml}</div>
                     <p style="font-size: 0.95rem; color: #8A797A; margin-top: 32px; text-align: center;">Warmly,<br>Susan</p>
                   </div>
@@ -14970,12 +14970,12 @@ Always execute the appropriate tool when Susan asks you to remember or forget a 
                   category: 'System',
                   message: replyText,
                   bodyText: replyText,
-                  bodyHtml: `<div style="font-family: Georgia, serif; padding: 20px; border: 1px solid #E8C5C8; border-radius: 12px; background: #FFF9F9;"><h3 style="color: #B38B8F; margin-top: 0;">Personal Reply from Susan &amp; Odie ✧</h3><p style="font-size: 15px; color: #5C5454; line-height: 1.6;">${escapeHtml(replyText)}</p><p style="font-size: 13px; color: #8A797A;">Regarding your message to Lily: "${escapeHtml(ticket.subject)}"</p></div>`
+                  bodyHtml: `<div style="font-family: Georgia, serif; padding: 20px; border: 1px solid #6B468C; border-radius: 12px; background: #230A36;"><h3 style="color: #E6C27A; margin-top: 0;">Personal Reply from Susan &amp; Odie ✧</h3><p style="font-size: 15px; color: #F8EEFF; line-height: 1.6;">${escapeHtml(replyText)}</p><p style="font-size: 13px; color: #8A797A;">Regarding your message to Lily: "${escapeHtml(ticket.subject)}"</p></div>`
                 }).catch(() => {});
               }
 
               if (ticket.userEmail && typeof sendEmail === 'function') {
-                const html = `<div style="font-family: Georgia, serif; padding: 24px; border: 1px solid #E8C5C8; border-radius: 12px;"><h3 style="color: #B38B8F;">Personal Reply from Susan's Beauty Consulting ✧</h3><p>${escapeHtml(replyText)}</p></div>`;
+                const html = `<div style="font-family: Georgia, serif; padding: 24px; border: 1px solid #6B468C; border-radius: 12px;"><h3 style="color: #E6C27A;">Personal Reply from Susan's Beauty Consulting ✧</h3><p>${escapeHtml(replyText)}</p></div>`;
                 await sendEmail(ticket.userEmail, `Re: ${ticket.subject} — Susan's Beauty Consulting`, html, replyText).catch(() => {});
               }
 
@@ -15161,14 +15161,14 @@ const dispatchAppointmentReminder = async (appointmentOrId, triggeredBy = 'auto'
   if (clientEmail) {
     const clientSubject = `✧ Consultation Reminder: Your Session with Susan (${formattedTime})`;
     const clientHtml = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Upcoming Consultation Reminder ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Upcoming Consultation Reminder ✧</h2>
         <p style="font-size: 1.05rem; line-height: 1.6;">Dear ${escapeHtml(clientName)},</p>
         <p style="font-size: 1.05rem; line-height: 1.6;">This is a friendly reminder of your upcoming 1-on-1 consultation with Susan:</p>
-        <div style="background-color: #FFF0F2; padding: 18px; border-radius: 10px; margin: 20px 0;">
+        <div style="background-color: #2E0F49; padding: 18px; border-radius: 10px; margin: 20px 0;">
           <p style="margin: 6px 0;"><strong>Date & Time:</strong> ${escapeHtml(formattedTime)}</p>
           <p style="margin: 6px 0;"><strong>Session Focus:</strong> ${safeNotes}</p>
-          <p style="margin: 6px 0;"><strong>Video Sanctuary Link:</strong> <a href="${safeLink}" style="color: #B38B8F; font-weight: bold;">${safeLink}</a></p>
+          <p style="margin: 6px 0;"><strong>Video Sanctuary Link:</strong> <a href="${safeLink}" style="color: #E6C27A; font-weight: bold;">${safeLink}</a></p>
         </div>
         <p style="font-size: 0.95rem; color: #8A797A;">You can join directly from your Member Sanctuary under the Consultations tab or by clicking your private Video Sanctuary link above.</p>
         <p style="font-size: 0.95rem; color: #8A797A; margin-top: 25px; text-align: center;">Warmly,<br>Susan's Beauty Consulting</p>
@@ -15200,15 +15200,15 @@ Susan's Beauty Consulting`;
   if (susanEmail) {
     const susanSubject = `⏰ Schedule Reminder: Consultation with ${clientName} (${formattedTime})`;
     const susanHtml = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Susan's Consultation Reminder ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Susan's Consultation Reminder ✧</h2>
         <p style="font-size: 1.05rem; line-height: 1.6;">Hello Susan,</p>
         <p style="font-size: 1.05rem; line-height: 1.6;">Here is your upcoming consultation reminder (${triggeredBy === 'auto' ? '24-hour automated check' : 'manual/AI dispatch'}):</p>
-        <div style="background-color: #FFF0F2; padding: 18px; border-radius: 10px; margin: 20px 0;">
+        <div style="background-color: #2E0F49; padding: 18px; border-radius: 10px; margin: 20px 0;">
           <p style="margin: 6px 0;"><strong>Client:</strong> ${escapeHtml(clientName)} (${escapeHtml(clientEmail || 'No email')})</p>
           <p style="margin: 6px 0;"><strong>Date & Time:</strong> ${escapeHtml(formattedTime)}</p>
           <p style="margin: 6px 0;"><strong>Notes:</strong> ${safeNotes}</p>
-          <p style="margin: 6px 0;"><strong>Video Sanctuary Link:</strong> <a href="${safeLink}" style="color: #B38B8F; font-weight: bold;">${safeLink}</a></p>
+          <p style="margin: 6px 0;"><strong>Video Sanctuary Link:</strong> <a href="${safeLink}" style="color: #E6C27A; font-weight: bold;">${safeLink}</a></p>
         </div>
       </div>
     `;
@@ -15324,14 +15324,14 @@ app.post('/api/admin/appointments', authenticateToken, requireAdmin, async (req,
     if (populatedAppointment?.clientId?.email) {
       const formattedTime = formatCentralDateTime(start);
       const html = `
-        <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-          <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Your 1-on-1 Consultation is Scheduled ✧</h2>
+        <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+          <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Your 1-on-1 Consultation is Scheduled ✧</h2>
           <p style="font-size: 1.05rem; line-height: 1.6;">Dear ${populatedAppointment.clientId.name || 'Member'},</p>
           <p style="font-size: 1.05rem; line-height: 1.6;">Susan has scheduled a private consultation with you:</p>
-          <div style="background-color: #FFF0F2; padding: 15px; border-radius: 10px; margin: 20px 0;">
+          <div style="background-color: #2E0F49; padding: 15px; border-radius: 10px; margin: 20px 0;">
             <p style="margin: 5px 0;"><strong>Date & Time:</strong> ${formattedTime}</p>
             ${populatedAppointment.notes ? `<p style="margin: 5px 0;"><strong>Notes:</strong> ${populatedAppointment.notes}</p>` : ''}
-            ${populatedAppointment.meetingLink ? `<p style="margin: 5px 0;"><strong>Video Sanctuary Link:</strong> <a href="${populatedAppointment.meetingLink}" style="color: #B38B8F;">${populatedAppointment.meetingLink}</a></p>` : ''}
+            ${populatedAppointment.meetingLink ? `<p style="margin: 5px 0;"><strong>Video Sanctuary Link:</strong> <a href="${populatedAppointment.meetingLink}" style="color: #E6C27A;">${populatedAppointment.meetingLink}</a></p>` : ''}
           </div>
           <p style="font-size: 0.95rem; color: #8A797A;">You can view or manage this session anytime in the Consultations tab of your Member Sanctuary.</p>
         </div>
@@ -15402,14 +15402,14 @@ app.put('/api/admin/appointments/:id', authenticateToken, requireAdmin, async (r
     if (timeChanged && populatedAppointment?.clientId?.email) {
       const formattedTime = formatCentralDateTime(populatedAppointment.startTime);
       const html = `
-        <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-          <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Consultation Rescheduled by Susan ✧</h2>
+        <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+          <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Consultation Rescheduled by Susan ✧</h2>
           <p style="font-size: 1.05rem; line-height: 1.6;">Dear ${populatedAppointment.clientId.name || 'Member'},</p>
           <p style="font-size: 1.05rem; line-height: 1.6;">Susan has updated the time for your upcoming 1-on-1 beauty consultation:</p>
-          <div style="background-color: #FFF0F2; padding: 15px; border-radius: 10px; margin: 20px 0;">
+          <div style="background-color: #2E0F49; padding: 15px; border-radius: 10px; margin: 20px 0;">
             <p style="margin: 5px 0;"><strong>New Date & Time:</strong> ${formattedTime}</p>
             ${populatedAppointment.notes ? `<p style="margin: 5px 0;"><strong>Notes:</strong> ${populatedAppointment.notes}</p>` : ''}
-            ${populatedAppointment.meetingLink ? `<p style="margin: 5px 0;"><strong>Video Sanctuary Link:</strong> <a href="${populatedAppointment.meetingLink}" style="color: #B38B8F;">${populatedAppointment.meetingLink}</a></p>` : ''}
+            ${populatedAppointment.meetingLink ? `<p style="margin: 5px 0;"><strong>Video Sanctuary Link:</strong> <a href="${populatedAppointment.meetingLink}" style="color: #E6C27A;">${populatedAppointment.meetingLink}</a></p>` : ''}
           </div>
           <p style="font-size: 0.95rem; color: #8A797A;">This change is now live on your Member Sanctuary calendar.</p>
         </div>
@@ -15674,13 +15674,13 @@ app.post('/api/users/me/appointments', authenticateToken, async (req, res) => {
     if (adminUser?.email) {
       const formattedTime = formatCentralDateTime(start);
       const html = `
-        <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-          <h2 style="color: #B38B8F; font-style: italic; text-align: center;">New Member Consultation Booked ✧</h2>
+        <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+          <h2 style="color: #E6C27A; font-style: italic; text-align: center;">New Member Consultation Booked ✧</h2>
           <p style="font-size: 1.05rem; line-height: 1.6;"><strong>${req.user.name}</strong> (${req.user.email}) just booked a 1-on-1 consultation on your calendar:</p>
-          <div style="background-color: #FFF0F2; padding: 15px; border-radius: 10px; margin: 20px 0;">
+          <div style="background-color: #2E0F49; padding: 15px; border-radius: 10px; margin: 20px 0;">
             <p style="margin: 5px 0;"><strong>Date & Time:</strong> ${formattedTime}</p>
             ${newAppointment.notes ? `<p style="margin: 5px 0;"><strong>Client Notes:</strong> ${newAppointment.notes}</p>` : ''}
-            <p style="margin: 5px 0;"><strong>Video Room:</strong> <a href="${newAppointment.meetingLink}" style="color: #B38B8F;">${newAppointment.meetingLink}</a></p>
+            <p style="margin: 5px 0;"><strong>Video Room:</strong> <a href="${newAppointment.meetingLink}" style="color: #E6C27A;">${newAppointment.meetingLink}</a></p>
           </div>
         </div>
       `;
@@ -17113,11 +17113,11 @@ app.post('/api/users/forgot-password', authLimiter, async (req, res) => {
     const resetUrl = `${req.headers.origin || 'http://localhost:3000'}?reset_token=${token}`;
     
     const htmlContent = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 40px; border-radius: 15px; text-align: center;">
-        <h2 style="color: #B38B8F; font-style: italic;">Password Reset Request ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 40px; border-radius: 15px; text-align: center;">
+        <h2 style="color: #E6C27A; font-style: italic;">Password Reset Request ✧</h2>
         <p style="font-size: 1.1rem; line-height: 1.6;">You are receiving this because a password reset was requested for your account.</p>
         <p style="font-size: 1.1rem; line-height: 1.6;">Click the button below to securely set a new password:</p>
-        <a href="${resetUrl}" style="display: inline-block; margin: 30px 0; padding: 12px 30px; background-color: #F2D4D7; color: #5C5454; text-decoration: none; border-radius: 25px; font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; border: 1px solid #B38B8F; transition: all 0.3s ease;">Reset Password</a>
+        <a href="${resetUrl}" style="display: inline-block; margin: 30px 0; padding: 12px 30px; background-color: #E6C27A; color: #F8EEFF; text-decoration: none; border-radius: 25px; font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; border: 1px solid #E6C27A; transition: all 0.3s ease;">Reset Password</a>
         <p style="font-size: 0.9rem; color: #8A797A; margin-top: 30px;">If you did not request this, please ignore this email and your password will remain unchanged.</p>
       </div>
     `;
@@ -18258,15 +18258,15 @@ const renderOAuthPopupCompletionHtml = ({
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(135deg, #FFF9F9 0%, #FFF0F2 100%);
+      background: linear-gradient(135deg, #230A36 0%, #2E0F49 100%);
       font-family: Georgia, serif;
-      color: #5C5454;
+      color: #F8EEFF;
       text-align: center;
       padding: 24px;
     }
     .card {
       background: #FFFFFF;
-      border: 1.5px solid #B38B8F;
+      border: 1.5px solid #E6C27A;
       border-radius: 24px;
       padding: 36px 32px;
       max-width: 400px;
@@ -18274,7 +18274,7 @@ const renderOAuthPopupCompletionHtml = ({
       box-shadow: 0 15px 40px rgba(179, 139, 143, 0.25);
     }
     h2 {
-      color: #B38B8F;
+      color: #E6C27A;
       font-style: italic;
       margin: 0 0 10px 0;
       font-size: 1.8rem;
@@ -18292,7 +18292,7 @@ const renderOAuthPopupCompletionHtml = ({
   <div class="card">
     <h2>${error ? 'Sign-In Notice' : "Welcome to Susan's Sanctuary ✧"}</h2>
     <p>${escapeHtml(error || "Your membership account is ready! Returning to Susan's Beauty Consulting...")}</p>
-    ${isNativeDeepLinkReturn ? `<a href="${escapeHtml(fallbackRedirectUrl)}" style="display:inline-block;margin-top:18px;padding:11px 22px;border-radius:22px;background:#B38B8F;color:#FFFFFF;text-decoration:none;font-family:sans-serif;font-size:0.92rem;font-weight:bold;">Open Susan's Beauty App ✧</a>` : ''}
+    ${isNativeDeepLinkReturn ? `<a href="${escapeHtml(fallbackRedirectUrl)}" style="display:inline-block;margin-top:18px;padding:11px 22px;border-radius:22px;background:#E6C27A;color:#FFFFFF;text-decoration:none;font-family:sans-serif;font-size:0.92rem;font-weight:bold;">Open Susan's Beauty App ✧</a>` : ''}
   </div>
   <script>
     (function() {
@@ -18338,7 +18338,7 @@ const renderOAuthProviderConsentScreenHtml = ({
     tiktok: '#000000',
     reddit: '#FF4500'
   };
-  const accent = brandColors[provider] || '#B38B8F';
+  const accent = brandColors[provider] || '#E6C27A';
   const usesHandle = ['x', 'tiktok', 'reddit'].includes(provider);
 
   return `<!DOCTYPE html>
@@ -18355,14 +18355,14 @@ const renderOAuthProviderConsentScreenHtml = ({
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(135deg, #FFF9F9 0%, #F2D4D7 100%);
+      background: linear-gradient(135deg, #230A36 0%, #E6C27A 100%);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #5C5454;
+      color: #F8EEFF;
       padding: 20px;
     }
     .card {
       background: #FFFFFF;
-      border: 1.5px solid #E8C5C8;
+      border: 1.5px solid #6B468C;
       border-top: 5px solid ${accent};
       border-radius: 22px;
       padding: 28px 26px;
@@ -18372,9 +18372,9 @@ const renderOAuthProviderConsentScreenHtml = ({
     }
     .badge {
       display: inline-block;
-      background: #FFF0F2;
-      color: #B38B8F;
-      border: 1px solid #E8C5C8;
+      background: #2E0F49;
+      color: #E6C27A;
+      border: 1px solid #6B468C;
       border-radius: 16px;
       padding: 4px 12px;
       font-size: 0.76rem;
@@ -18384,7 +18384,7 @@ const renderOAuthProviderConsentScreenHtml = ({
     h2 {
       font-family: Georgia, serif;
       font-size: 1.65rem;
-      color: #5C5454;
+      color: #F8EEFF;
       margin: 0 0 6px 0;
     }
     .sub {
@@ -18397,31 +18397,31 @@ const renderOAuthProviderConsentScreenHtml = ({
       display: block;
       font-size: 0.78rem;
       font-weight: 700;
-      color: #5C5454;
+      color: #F8EEFF;
       margin-bottom: 5px;
     }
     input {
       width: 100%;
       padding: 11px 14px;
       border-radius: 12px;
-      border: 1px solid #E8C5C8;
-      background: #FFF9F9;
+      border: 1px solid #6B468C;
+      background: #230A36;
       font-size: 0.92rem;
-      color: #5C5454;
+      color: #F8EEFF;
       margin-bottom: 14px;
       outline: none;
     }
     input:focus {
       background: #FFFFFF;
-      border-color: #B38B8F;
+      border-color: #E6C27A;
     }
     .btn-primary {
       width: 100%;
       padding: 13px 18px;
       border-radius: 24px;
-      border: 1px solid #B38B8F;
-      background: #F2D4D7;
-      color: #5C5454;
+      border: 1px solid #E6C27A;
+      background: #E6C27A;
+      color: #F8EEFF;
       font-family: Georgia, serif;
       font-size: 1.12rem;
       font-weight: bold;
@@ -18429,7 +18429,7 @@ const renderOAuthProviderConsentScreenHtml = ({
       transition: all 0.2s ease;
     }
     .btn-primary:hover {
-      background: #B38B8F;
+      background: #E6C27A;
       color: #FFFFFF;
     }
     .quick-demo {
@@ -18643,7 +18643,7 @@ app.get('/api/auth/:provider/callback', async (req, res) => {
   <meta charset="utf-8" />
   <title>Completing ${escapeHtml(label)} Sign-In • Susan's Beauty Consulting</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #FFF9F9; font-family: Georgia, serif; color: #5C5454; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #230A36; font-family: Georgia, serif; color: #F8EEFF; }
   </style>
 </head>
 <body>
@@ -18775,22 +18775,22 @@ const renderLegalDocumentHtml = ({ title, subtitle, bodyHtml }) => `<!DOCTYPE ht
     body {
       margin: 0;
       padding: 40px 20px;
-      background: linear-gradient(135deg, #FFF9F9 0%, #FFF0F2 100%);
+      background: linear-gradient(135deg, #230A36 0%, #2E0F49 100%);
       font-family: Georgia, serif;
-      color: #5C5454;
+      color: #F8EEFF;
       line-height: 1.7;
     }
     .container {
       max-width: 780px;
       margin: 0 auto;
       background: #FFFFFF;
-      border: 1.5px solid #E8C5C8;
+      border: 1.5px solid #6B468C;
       border-radius: 24px;
       padding: 40px 36px;
       box-shadow: 0 15px 40px rgba(179, 139, 143, 0.18);
     }
     h1 {
-      color: #B38B8F;
+      color: #E6C27A;
       margin: 0 0 6px 0;
       font-size: 2.2rem;
     }
@@ -18799,11 +18799,11 @@ const renderLegalDocumentHtml = ({ title, subtitle, bodyHtml }) => `<!DOCTYPE ht
       font-family: sans-serif;
       font-size: 0.9rem;
       margin-bottom: 24px;
-      border-bottom: 1px solid #E8C5C8;
+      border-bottom: 1px solid #6B468C;
       padding-bottom: 16px;
     }
     h2 {
-      color: #5C5454;
+      color: #F8EEFF;
       font-size: 1.25rem;
       margin-top: 24px;
       margin-bottom: 8px;
@@ -18811,10 +18811,10 @@ const renderLegalDocumentHtml = ({ title, subtitle, bodyHtml }) => `<!DOCTYPE ht
     p, li {
       font-family: sans-serif;
       font-size: 0.95rem;
-      color: #5C5454;
+      color: #F8EEFF;
     }
     a {
-      color: #B38B8F;
+      color: #E6C27A;
       font-weight: bold;
     }
   </style>
@@ -19739,8 +19739,8 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
       const greetingName = cleanName || 'Beauty Lover';
       const subject = "Welcome to Susan's VIP Deals & Events List ✧";
       const htmlContent = `
-        <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 36px; border-radius: 16px; background: #FFF9F9;">
-          <h2 style="color: #B38B8F; font-style: italic; text-align: center; margin-top: 0;">You're on the VIP List ✧</h2>
+        <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 36px; border-radius: 16px; background: #230A36;">
+          <h2 style="color: #E6C27A; font-style: italic; text-align: center; margin-top: 0;">You're on the VIP List ✧</h2>
           <p style="font-size: 1.08rem; line-height: 1.65;">Dear ${escapeHtml(greetingName)},</p>
           <p style="font-size: 1.05rem; line-height: 1.65;">Thank you for joining <strong>Susan's Beauty Consulting</strong> mailing list! You'll be the first to hear about exclusive boutique deals, seasonal skincare offers, new arrivals, and private Sanctuary events.</p>
           <p style="font-size: 0.95rem; color: #8A797A; margin-top: 28px; text-align: center;">Warmly,<br/>Susan's Beauty Consulting</p>
@@ -22030,8 +22030,8 @@ const fulfillSingleOrderOnCj = async (
     const shortOrderRef = String(order._id).slice(-6).toUpperCase();
     const subj = `✧ Your Ritual Order #${shortOrderRef} is Being Prepared`;
     const html = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Your Ritual Essentials Are in Fulfillment ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Your Ritual Essentials Are in Fulfillment ✧</h2>
         <p style="font-size: 1.05rem; line-height: 1.6;">Hello,</p>
         <p style="font-size: 1.05rem; line-height: 1.6;">Your order <strong>#${shortOrderRef}</strong> has been dispatched to our fulfillment studio (${escapeHtml(order.logisticName || 'CJPacket Sensitive Pro')}). You will receive your live tracking number as soon as your parcel ships.</p>
         <p style="font-size: 0.95rem; color: #8A797A; margin-top: 25px; text-align: center;">Warmly,<br>Susan's Beauty Consulting</p>
@@ -23444,7 +23444,7 @@ const executeLilyEscalationToSusanAndOdie = async ({
     to: getPrimaryAdminEmail(),
     subject: `🌸 [Lily Help Desk #${shortTicketId}] ${ticket.subject}`,
     textBody: `Customer: ${resolvedName} (${resolvedEmail || 'Guest'})\nMembership Tier: ${resolvedTier}\nCategory: ${ticket.category}\n\nMessage:\n${ticket.customerMessage}`,
-    htmlBody: `<div style="font-family: Georgia, serif; padding: 20px; border: 1px solid #E8C5C8; border-radius: 12px;"><h3 style="color: #B38B8F; margin-top: 0;">🌸 Lily AI Customer Escalation #${shortTicketId}</h3><p><strong>Client:</strong> ${escapeHtml(resolvedName)} (${escapeHtml(resolvedEmail || 'Guest')}) • <strong>Tier:</strong> ${escapeHtml(resolvedTier)}</p><p><strong>Category:</strong> ${escapeHtml(ticket.category)}</p><p style="background: #FFF9F9; padding: 14px; border-radius: 8px; border-left: 4px solid #B38B8F;">${escapeHtml(ticket.customerMessage)}</p></div>`,
+    htmlBody: `<div style="font-family: Georgia, serif; padding: 20px; border: 1px solid #6B468C; border-radius: 12px;"><h3 style="color: #E6C27A; margin-top: 0;">🌸 Lily AI Customer Escalation #${shortTicketId}</h3><p><strong>Client:</strong> ${escapeHtml(resolvedName)} (${escapeHtml(resolvedEmail || 'Guest')}) • <strong>Tier:</strong> ${escapeHtml(resolvedTier)}</p><p><strong>Category:</strong> ${escapeHtml(ticket.category)}</p><p style="background: #230A36; padding: 14px; border-radius: 8px; border-left: 4px solid #E6C27A;">${escapeHtml(ticket.customerMessage)}</p></div>`,
     snippet: String(ticket.customerMessage || '').slice(0, 160),
     folder: 'INBOX',
     source: 'webhook',
@@ -23455,12 +23455,12 @@ const executeLilyEscalationToSusanAndOdie = async ({
   if (typeof sendEmail === 'function') {
     const adminEmail = getPrimaryAdminEmail();
     const html = `
-      <div style="font-family: Georgia, serif; padding: 24px; color: #2c1e18; border: 1px solid #E8C5C8; border-radius: 12px;">
-        <h3 style="color: #B38B8F; margin-top: 0;">🌸 New Customer Escalation from Lily AI (#${shortTicketId})</h3>
+      <div style="font-family: Georgia, serif; padding: 24px; color: #2c1e18; border: 1px solid #6B468C; border-radius: 12px;">
+        <h3 style="color: #E6C27A; margin-top: 0;">🌸 New Customer Escalation from Lily AI (#${shortTicketId})</h3>
         <p><strong>Customer:</strong> ${escapeHtml(resolvedName)} (${escapeHtml(resolvedEmail || 'Guest')})</p>
         <p><strong>Membership Tier:</strong> ${escapeHtml(resolvedTier)}</p>
         <p><strong>Subject:</strong> ${escapeHtml(ticket.subject)}</p>
-        <p style="background: #FFF9F9; padding: 14px; border-radius: 8px;">${escapeHtml(ticket.customerMessage)}</p>
+        <p style="background: #230A36; padding: 14px; border-radius: 8px;">${escapeHtml(ticket.customerMessage)}</p>
         <p style="font-size: 13px; color: #7a6356;">You can reply from your Admin Inbox or ask Tina: <em>"Reply to Lily ticket #${shortTicketId}"</em>.</p>
       </div>
     `;
@@ -23561,12 +23561,12 @@ app.post('/api/admin/lily-tickets/:id/reply', authenticateToken, requireAdmin, a
         category: 'System',
         message: cleanReply,
         bodyText: cleanReply,
-        bodyHtml: `<div style="font-family: Georgia, serif; padding: 20px; border: 1px solid #E8C5C8; border-radius: 12px; background: #FFF9F9;"><h3 style="color: #B38B8F; margin-top: 0;">Personal Reply from Susan ✧</h3><p style="font-size: 15px; color: #5C5454; line-height: 1.6;">${escapeHtml(cleanReply)}</p></div>`
+        bodyHtml: `<div style="font-family: Georgia, serif; padding: 20px; border: 1px solid #6B468C; border-radius: 12px; background: #230A36;"><h3 style="color: #E6C27A; margin-top: 0;">Personal Reply from Susan ✧</h3><p style="font-size: 15px; color: #F8EEFF; line-height: 1.6;">${escapeHtml(cleanReply)}</p></div>`
       }).catch(() => {});
     }
 
     if (ticket.userEmail && typeof sendEmail === 'function') {
-      const html = `<div style="font-family: Georgia, serif; padding: 24px; border: 1px solid #E8C5C8; border-radius: 12px;"><h3 style="color: #B38B8F;">Personal Reply from Susan ✧</h3><p>${escapeHtml(cleanReply)}</p></div>`;
+      const html = `<div style="font-family: Georgia, serif; padding: 24px; border: 1px solid #6B468C; border-radius: 12px;"><h3 style="color: #E6C27A;">Personal Reply from Susan ✧</h3><p>${escapeHtml(cleanReply)}</p></div>`;
       await sendEmail(ticket.userEmail, `Re: ${ticket.subject} — Susan's Beauty Consulting`, html, cleanReply).catch(() => {});
     }
 
@@ -24486,11 +24486,11 @@ app.post(
               }
 
               const susanHtml = `
-                <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 40px; border-radius: 15px;">
-                  <h2 style="color: #B38B8F; font-style: italic; text-align: center;">Automated Order Processed ✧</h2>
+                <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 40px; border-radius: 15px;">
+                  <h2 style="color: #E6C27A; font-style: italic; text-align: center;">Automated Order Processed ✧</h2>
                   <p style="font-size: 1.1rem; line-height: 1.6;">Susan,</p>
                   <p style="font-size: 1.1rem; line-height: 1.6;">A new order has been paid via Stripe.</p>
-                  <div style="background-color: #FFF0F2; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                  <div style="background-color: #2E0F49; padding: 15px; border-radius: 10px; margin: 20px 0;">
                     <p style="margin: 5px 0;"><strong>Customer:</strong> ${cjPayload.shippingCustomerName} (${order.customerEmail})</p>
                     <p style="margin: 5px 0;"><strong>Ship To:</strong> ${cjPayload.shippingAddress}, ${cjPayload.shippingCity}, ${cjPayload.shippingProvince} ${cjPayload.shippingZip}, ${cjPayload.shippingCountryCode}</p>
                     <p style="margin: 5px 0;"><strong>Order Total:</strong> $${(order.totalAmount || 0).toFixed(2)}</p>
@@ -25095,7 +25095,7 @@ const runFullSystemDiagnosticsSuite = async ({ sendLiveTestEmail = false, testEm
     const recipient = (testEmailRecipient && String(testEmailRecipient).trim()) || getPrimaryAdminEmail();
     try {
       const subj = `✧ Tina System Diagnostic Test (${timestampCT})`;
-      const html = `<div style="font-family: Georgia, serif; padding: 25px; border: 1px solid #E8C5C8; border-radius: 12px;"><h2 style="color: #B38B8F;">Tina Diagnostic Check Passed ✧</h2><p>Your IONOS SMTP transport (${escapeHtml(smtpHost)}:${activeSmtpPort}) is verified and delivering mail.</p></div>`;
+      const html = `<div style="font-family: Georgia, serif; padding: 25px; border: 1px solid #6B468C; border-radius: 12px;"><h2 style="color: #E6C27A;">Tina Diagnostic Check Passed ✧</h2><p>Your IONOS SMTP transport (${escapeHtml(smtpHost)}:${activeSmtpPort}) is verified and delivering mail.</p></div>`;
       const text = `Tina Diagnostic Check Passed (${timestampCT}) via ${smtpHost}:${activeSmtpPort}.`;
       liveEmailResult = await sendEmail(recipient, subj, html, text);
     } catch (emailErr) {
@@ -25401,11 +25401,11 @@ app.post('/api/admin/diagnostics/test-email', authenticateToken, requireAdmin, a
     const timestampCT = formatCentralDateTime(new Date());
     const subject = `✧ IONOS SMTP Live Diagnostic Test (${timestampCT})`;
     const html = `
-      <div style="font-family: 'Georgia', serif; color: #5C5454; max-width: 600px; margin: 0 auto; border: 1px solid #E8C5C8; padding: 35px; border-radius: 15px;">
-        <h2 style="color: #B38B8F; font-style: italic; text-align: center;">IONOS Email Diagnostic Passed ✧</h2>
+      <div style="font-family: 'Georgia', serif; color: #F8EEFF; max-width: 600px; margin: 0 auto; border: 1px solid #6B468C; padding: 35px; border-radius: 15px;">
+        <h2 style="color: #E6C27A; font-style: italic; text-align: center;">IONOS Email Diagnostic Passed ✧</h2>
         <p style="font-size: 1.05rem; line-height: 1.6;">Hello Susan,</p>
         <p style="font-size: 1.05rem; line-height: 1.6;">Your boutique email system is online and verified with exact-case/lowercase retry and strict From-header alignment.</p>
-        <div style="background-color: #FFF0F2; padding: 15px; border-radius: 10px; margin: 20px 0;">
+        <div style="background-color: #2E0F49; padding: 15px; border-radius: 10px; margin: 20px 0;">
           <p style="margin: 5px 0;"><strong>SMTP Host:</strong> ${escapeHtml(smtpHost)}</p>
           <p style="margin: 5px 0;"><strong>Authenticated Mailbox:</strong> ${escapeHtml(activeSmtpUser)}</p>
           <p style="margin: 5px 0;"><strong>Active Port:</strong> ${activeSmtpPort} (${activeSmtpPort === 465 ? 'Implicit SSL/TLS' : 'STARTTLS'})</p>
@@ -25949,7 +25949,7 @@ async function generateAndSendAiFounderOutreach({ name, email, skinConcern, city
     const ai = typeof getGeminiClient === 'function' ? getGeminiClient() : null;
     if (ai) {
       const prompt = `You are Susan and Lily, the Master Esthetician & AI Concierge team at Susan's Beauty Consulting (https://www.susansbeautyconsulting.com).
-Write a warm, deeply empathetic, clinical-yet-luxurious HTML email (inline CSS, #FFF9F9 rose-cream background, #B38B8F rose-gold accents, #2C1E18 text, Georgia/Cormorant serif typography) to a new prospective client named ${firstName} (from ${city || 'our Sanctuary community'}).
+Write a warm, deeply empathetic, clinical-yet-luxurious HTML email (inline CSS, #230A36 rose-cream background, #E6C27A rose-gold accents, #2C1E18 text, Georgia/Cormorant serif typography) to a new prospective client named ${firstName} (from ${city || 'our Sanctuary community'}).
 Their primary skin concern is: "${concernText}".
 Include:
 1. A 3-bullet "72-Hour Non-Comedogenic Barrier Reset" tip tailored to their concern (ceramides 3:1:1, squalane, beta-glucan, pausing harsh foaming cleansers).
@@ -25974,10 +25974,10 @@ Return ONLY valid HTML body markup (no markdown fences).`;
 
   if (!htmlBody) {
     htmlBody = `
-      <div style="font-family: Georgia, serif; background-color: #FFF9F9; color: #2C1E18; padding: 32px; border: 1px solid #E8C5C8; border-radius: 18px; max-width: 620px; margin: 0 auto;">
-        <h2 style="color: #B38B8F; font-weight: normal; margin-top: 0;">Welcome to the Sanctuary, ${firstName} ✧</h2>
+      <div style="font-family: Georgia, serif; background-color: #230A36; color: #2C1E18; padding: 32px; border: 1px solid #6B468C; border-radius: 18px; max-width: 620px; margin: 0 auto;">
+        <h2 style="color: #E6C27A; font-weight: normal; margin-top: 0;">Welcome to the Sanctuary, ${firstName} ✧</h2>
         <p style="line-height: 1.7; font-size: 16px;">We noticed you exploring our clinical protocol for <strong>${concernText}</strong>. Before you apply another heavy cream that traps congestion, here is our signature 72-Hour Non-Comedogenic Reset:</p>
-        <ul style="line-height: 1.7; font-size: 15px; color: #5C5454;">
+        <ul style="line-height: 1.7; font-size: 15px; color: #F8EEFF;">
           <li><strong>Step 1:</strong> Swap foaming surfactants for a lukewarm lipid-milk rinse.</li>
           <li><strong>Step 2:</strong> Flood damp skin with Beta-Glucan &amp; 5% Panthenol within 30 seconds of cleansing.</li>
           <li><strong>Step 3:</strong> Seal with a breathable 3:1:1 Ceramide + Sugarcane Squalane emulsion instead of heavy petrolatum or shea butter.</li>
@@ -25985,10 +25985,10 @@ Return ONLY valid HTML body markup (no markdown fences).`;
         <div style="background: #FFFFFF; border: 1.5px solid #D4AF37; border-radius: 14px; padding: 20px; margin: 24px 0;">
           <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #9A7B2C; font-weight: bold;">Founding 50 VIP Membership &amp; Store Credit Vault</div>
           <h3 style="margin: 8px 0; color: #2C1E18;">Lock In $49 Luminary or $119 Radiance For Life + Receive 100% Back in Store Credit</h3>
-          <p style="font-size: 14px; line-height: 1.6; color: #5C5454; margin-bottom: 14px;">
+          <p style="font-size: 14px; line-height: 1.6; color: #F8EEFF; margin-bottom: 14px;">
             Join as one of our first 50 Founders to lock in <strong>The Luminary Circle ($49/mo + $49 Store Credit Vault)</strong> or <strong>The Radiance Elite ($119/mo + $119 Store Credit Vault + FREE 3pc VIP Mystery Box on your 1st order)</strong>, redeemable dollar-for-dollar in the Boutique.
           </p>
-          <a href="https://www.susansbeautyconsulting.com" style="display: inline-block; background: #B38B8F; color: #FFFFFF; text-decoration: none; padding: 12px 26px; border-radius: 25px; font-weight: bold; font-size: 15px;">Explore Sanctuary Memberships →</a>
+          <a href="https://www.susansbeautyconsulting.com" style="display: inline-block; background: #E6C27A; color: #FFFFFF; text-decoration: none; padding: 12px 26px; border-radius: 25px; font-weight: bold; font-size: 15px;">Explore Sanctuary Memberships →</a>
         </div>
         <p style="font-size: 13px; color: #8A797A;">With warmth &amp; luminosity,<br/><strong>Susan &amp; Lily AI Concierge</strong><br/>Susan's Beauty Consulting</p>
       </div>
@@ -26638,3 +26638,129 @@ process.on('SIGTERM', () => handleGracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => handleGracefulShutdown('SIGINT'));
 
 startDatabaseAndBackgroundServices();
+
+
+// [TINA_ADMIN_ROUTES_START]
+// ============================================================================
+// Tina Admin Operations Co-Pilot Endpoints (/api/admin/tina/*)
+// ============================================================================
+const { runTinaAdminAgent, getAsyncJob } = require('./services/susanAdminAgent');
+
+function verifyTinaAdminAccess(req, res, next) {
+  const expectedKey = process.env.ADMIN_API_KEY || process.env.TINA_ADMIN_KEY || "";
+  if (!expectedKey) return next();
+  const provided =
+    req.headers["x-admin-key"] ||
+    (req.headers.authorization && req.headers.authorization.replace(/^Bearer\s+/i, "")) ||
+    (req.body && req.body.adminKey) ||
+    (req.query && req.query.adminKey) ||
+    "";
+  if (provided === expectedKey) return next();
+  return res.status(401).json({ error: "Unauthorized admin access." });
+}
+
+app.post("/api/admin/tina/chat", verifyTinaAdminAccess, async (req, res) => {
+  try {
+    const { message, history, preferredModel, thinkingLevel, confirmedActions } = req.body || {};
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ error: "Message is required." });
+    }
+    const result = await runTinaAdminAgent({
+      message: String(message),
+      history: Array.isArray(history) ? history : [],
+      preferredModel: preferredModel || null,
+      thinkingLevel: thinkingLevel || "minimal",
+      confirmedActions: Array.isArray(confirmedActions) ? confirmedActions : [],
+    });
+    return res.json(result);
+  } catch (err) {
+    return res.status(500).json({ error: err && err.message ? err.message : "Tina execution error." });
+  }
+});
+
+app.post("/api/admin/tina/stream", verifyTinaAdminAccess, async (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+  const sendEvent = (payload) => {
+    try {
+      res.write("data: " + JSON.stringify(payload) + "\n\n");
+    } catch (_) {}
+  };
+
+  try {
+    const { message, history, preferredModel, thinkingLevel, confirmedActions } = req.body || {};
+    if (!message || !String(message).trim()) {
+      sendEvent({ type: "error", error: "Message is required." });
+      return res.end();
+    }
+    const result = await runTinaAdminAgent({
+      message: String(message),
+      history: Array.isArray(history) ? history : [],
+      preferredModel: preferredModel || null,
+      thinkingLevel: thinkingLevel || "minimal",
+      confirmedActions: Array.isArray(confirmedActions) ? confirmedActions : [],
+      onProgress: (evt) => sendEvent(evt),
+    });
+    sendEvent({ type: "result", ...result });
+    return res.end();
+  } catch (err) {
+    sendEvent({ type: "error", error: err && err.message ? err.message : "Tina stream error." });
+    return res.end();
+  }
+});
+
+app.get("/api/admin/tina/jobs/:id", verifyTinaAdminAccess, (req, res) => {
+  const job = getAsyncJob(req.params.id);
+  if (!job) return res.status(404).json({ error: "Studio job not found." });
+  return res.json({ job });
+});
+// [TINA_ADMIN_ROUTES_END]
+
+
+// [LILY_PUBLIC_ROUTES_START]
+// ============================================================================
+// Lily Public Storefront AI Beauty Concierge Endpoint (/api/concierge/lily/chat)
+// ============================================================================
+const { runLilyConciergeAgent } = require('./services/lilyConciergeAgent');
+
+const lilyRateWindow = new Map();
+function checkLilyPublicRateLimit(req, res, next) {
+  const ip = req.ip || (req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const bucket = lilyRateWindow.get(ip) || { count: 0, resetAt: now + 60000 };
+  if (now > bucket.resetAt) {
+    bucket.count = 0;
+    bucket.resetAt = now + 60000;
+  }
+  bucket.count += 1;
+  lilyRateWindow.set(ip, bucket);
+  if (bucket.count > 30) {
+    return res.status(429).json({ error: "Too many messages—please pause a moment and try again." });
+  }
+  return next();
+}
+
+app.post("/api/concierge/lily/chat", checkLilyPublicRateLimit, async (req, res) => {
+  try {
+    const { message, history, imageBase64, imageMimeType } = req.body || {};
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ error: "Message is required." });
+    }
+    const safeMsg = String(message).slice(0, 1200);
+    const result = await runLilyConciergeAgent({
+      message: safeMsg,
+      history: Array.isArray(history) ? history.slice(-6) : [],
+      imageBase64: typeof imageBase64 === "string" ? imageBase64.slice(0, 4000000) : null,
+      imageMimeType: typeof imageMimeType === "string" ? imageMimeType : "image/jpeg",
+    });
+    return res.json(result);
+  } catch (err) {
+    return res.status(500).json({
+      error: err && err.message ? err.message : "Lily concierge is momentarily unavailable.",
+    });
+  }
+});
+// [LILY_PUBLIC_ROUTES_END]

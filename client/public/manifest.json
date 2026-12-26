@@ -1,27 +1,87 @@
 {
   "short_name": "Susan's Beauty",
   "name": "Susan's Beauty Consulting",
+  "description": "Personalized Luxury Skincare, Beauty Blueprints & Boutique Sanctuary",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64 48x48 32x32 16x16",
-      "type": "image/x-icon"
+      "src": "/susans-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     },
     {
-      "src": "logo192.png",
-      "type": "image/png",
+      "src": "/favicon-16x16.png",
+      "sizes": "16x16",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/logo192.png",
       "sizes": "192x192",
-      "purpose": "any maskable"
+      "type": "image/jpeg",
+      "purpose": "any"
     },
     {
-      "src": "logo512.png",
-      "type": "image/png",
+      "src": "/logo512.png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "shortcuts": [
+    {
+      "name": "Shop Skincare Boutique",
+      "short_name": "Boutique",
+      "url": "/?tab=Boutique",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "My Beauty Blueprint",
+      "short_name": "Blueprint",
+      "url": "/?tab=Blueprint",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Ask Lily Concierge",
+      "short_name": "Ask Lily",
+      "url": "/?tab=Ask%20Lily",
+      "icons": [
+        {
+          "src": "/logo192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "theme_color": "#1B092B",
-  "background_color": "#0D0416"
+  "orientation": "portrait-primary",
+  "theme_color": "#230A36",
+  "background_color": "#140522"
 }

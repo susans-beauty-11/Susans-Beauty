@@ -172,9 +172,9 @@ const PricingChart = ({
         <span
           style={{
             display: 'inline-block',
-            backgroundColor: '#FFF0F2',
+            backgroundColor: '#2D0F49',
             color: '#C62828',
-            border: '1px solid #B38B8F',
+            border: '1px solid #E6C27A',
             borderRadius: '20px',
             padding: '6px 16px',
             fontFamily: 'sans-serif',
@@ -191,7 +191,7 @@ const PricingChart = ({
           style={{
             fontFamily: "'Cormorant Garamond', serif",
             fontSize: '2.4rem',
-            color: '#5C5454',
+            color: '#F5E9FF',
             margin: '0 0 10px 0',
             lineHeight: '1.2'
           }}
@@ -203,7 +203,7 @@ const PricingChart = ({
           style={{
             fontFamily: 'sans-serif',
             fontSize: '0.96rem',
-            color: '#736A6A',
+            color: '#D6C3E8',
             maxWidth: '720px',
             margin: '0 auto 14px auto',
             lineHeight: '1.6'
@@ -216,13 +216,13 @@ const PricingChart = ({
           style={{
             maxWidth: '720px',
             margin: '0 auto',
-            backgroundColor: '#FFF0F2',
-            border: '1px dashed #B38B8F',
+            backgroundColor: '#2D0F49',
+            border: '1px dashed #E6C27A',
             borderRadius: '14px',
             padding: '10px 16px',
             fontFamily: 'sans-serif',
             fontSize: '0.84rem',
-            color: '#5C5454',
+            color: '#F5E9FF',
             lineHeight: '1.5'
           }}
         >
@@ -235,7 +235,7 @@ const PricingChart = ({
           style={{
             maxWidth: '640px',
             margin: '0 auto 20px auto',
-            backgroundColor: '#FFF0F2',
+            backgroundColor: '#2D0F49',
             border: '1px solid #C62828',
             color: '#C62828',
             padding: '12px 16px',
@@ -262,8 +262,8 @@ const PricingChart = ({
             <div
               key={tier.id}
               style={{
-                backgroundColor: '#FFFFFF',
-                border: tier.highlight ? '2.5px solid #B38B8F' : '1.5px solid #E8C5C8',
+                backgroundColor: '#230A36',
+                border: tier.highlight ? '2.5px solid #E6C27A' : '1.5px solid #6B468C',
                 borderRadius: '24px',
                 padding: '28px 24px',
                 boxShadow: tier.highlight
@@ -280,8 +280,8 @@ const PricingChart = ({
                 <div
                   style={{
                     display: 'inline-block',
-                    backgroundColor: tier.highlight ? '#B38B8F' : '#FFF0F2',
-                    color: tier.highlight ? '#FFFFFF' : '#B38B8F',
+                    backgroundColor: tier.highlight ? '#E6C27A' : '#2D0F49',
+                    color: tier.highlight ? '#FFFFFF' : '#E6C27A',
                     borderRadius: '14px',
                     padding: '4px 12px',
                     fontFamily: 'sans-serif',
@@ -298,7 +298,7 @@ const PricingChart = ({
                   style={{
                     fontFamily: "'Cormorant Garamond', serif",
                     fontSize: '1.75rem',
-                    color: '#5C5454',
+                    color: '#F5E9FF',
                     margin: '0 0 6px 0'
                   }}
                 >
@@ -309,7 +309,7 @@ const PricingChart = ({
                   style={{
                     fontFamily: 'sans-serif',
                     fontSize: '0.84rem',
-                    color: '#8A797A',
+                    color: '#BFA6D6',
                     margin: '0 0 16px 0',
                     lineHeight: '1.45'
                   }}
@@ -330,7 +330,7 @@ const PricingChart = ({
                       fontFamily: "'Cormorant Garamond', serif",
                       fontSize: '2.75rem',
                       fontWeight: 'bold',
-                      color: '#5C5454',
+                      color: '#F5E9FF',
                       lineHeight: '1'
                     }}
                   >
@@ -340,7 +340,7 @@ const PricingChart = ({
                     style={{
                       fontFamily: 'sans-serif',
                       fontSize: '0.9rem',
-                      color: '#8A797A'
+                      color: '#BFA6D6'
                     }}
                   >
                     {tier.period}
@@ -349,13 +349,13 @@ const PricingChart = ({
 
                 <div
                   style={{
-                    backgroundColor: '#FFF9F9',
-                    border: '1px solid #E8C5C8',
+                    backgroundColor: '#1F0933',
+                    border: '1px solid #6B468C',
                     borderRadius: '12px',
                     padding: '10px 12px',
                     fontFamily: 'sans-serif',
                     fontSize: '0.8rem',
-                    color: '#5C5454',
+                    color: '#F5E9FF',
                     fontWeight: 600,
                     marginBottom: '18px'
                   }}
@@ -379,14 +379,14 @@ const PricingChart = ({
                       style={{
                         fontFamily: 'sans-serif',
                         fontSize: '0.86rem',
-                        color: '#5C5454',
+                        color: '#F5E9FF',
                         lineHeight: '1.45',
                         display: 'flex',
                         alignItems: 'flex-start',
                         gap: '8px'
                       }}
                     >
-                      <span style={{ color: '#B38B8F', fontWeight: 'bold' }}>✓</span>
+                      <span style={{ color: '#E6C27A', fontWeight: 'bold' }}>✓</span>
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -400,10 +400,10 @@ const PricingChart = ({
                 style={{
                   width: '100%',
                   background: tier.highlight
-                    ? 'linear-gradient(135deg, #B38B8F 0%, #D4A5A9 100%)'
-                    : '#FFF0F2',
-                  color: tier.highlight ? '#FFFFFF' : '#5C5454',
-                  border: tier.highlight ? 'none' : '1.5px solid #B38B8F',
+                    ? 'linear-gradient(135deg, #E6C27A 0%, #C99B42 100%)'
+                    : '#2D0F49',
+                  color: tier.highlight ? '#FFFFFF' : '#F5E9FF',
+                  border: tier.highlight ? 'none' : '1.5px solid #E6C27A',
                   borderRadius: '26px',
                   padding: '14px 20px',
                   fontFamily: "'Cormorant Garamond', serif",

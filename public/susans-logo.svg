@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="plumBg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#351152"/>
+      <stop offset="60%" stop-color="#220936"/>
+      <stop offset="100%" stop-color="#130420"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3D1"/>
+      <stop offset="45%" stop-color="#E6C27A"/>
+      <stop offset="100%" stop-color="#B88934"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#plumBg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="url(#goldGrad)" stroke-width="5" opacity="0.75"/>
+  <!-- Droplet Outer Contour -->
+  <path d="M256 76 C256 76 156 206 156 296 C156 355 201 402 256 402 C311 402 356 355 356 296 C356 206 256 76 256 76 Z" fill="none" stroke="url(#goldGrad)" stroke-width="11" stroke-linejoin="round"/>
+  <!-- Botanical Leaf Vein on Left Curve -->
+  <path d="M254 92 C210 155 186 226 198 312 C228 265 248 205 254 92 Z" fill="none" stroke="url(#goldGrad)" stroke-width="7"/>
+  <path d="M242 155 L206 184 M236 196 L196 228 M230 238 L194 268 M222 276 L198 298" stroke="url(#goldGrad)" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Luminous Crescent Shimmer on Right Curve -->
+  <path d="M298 188 C332 238 334 316 284 362 C264 380 236 386 218 380 C258 374 296 336 300 282 C303 244 296 212 298 188 Z" fill="url(#goldGrad)"/>
+  <!-- Four-Point Champagne Sparkles -->
+  <path d="M126 136 L132 154 L150 160 L132 166 L126 184 L120 166 L102 160 L120 154 Z" fill="#FFF3D1"/>
+  <path d="M168 106 L172 117 L183 121 L172 125 L168 136 L164 125 L153 121 L164 117 Z" fill="#E6C27A"/>
+  <path d="M376 122 L383 142 L403 149 L383 156 L376 176 L369 156 L349 149 L369 142 Z" fill="#FFF3D1"/>
+  <path d="M402 246 L408 262 L424 268 L408 274 L402 290 L396 274 L380 268 L396 262 Z" fill="#E6C27A"/>
+</svg>
