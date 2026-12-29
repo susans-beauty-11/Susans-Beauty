@@ -11948,7 +11948,7 @@ const AdminCreativeStudio = ({ onSendPromptToTina }) => {
               🎨 Creative Studio &amp; Asset Vault
             </h2>
             <span style={{ backgroundColor: '#2D0F49', color: '#E6C27A', border: '1px solid #E6C27A', borderRadius: '16px', padding: '4px 12px', fontSize: '0.78rem', fontWeight: 'bold' }}>
-              Google Imagen 3 • Veo 2.0 • Gemini Audio
+              Gemini Nano Banana 3 • Omni Video • Gemini Audio
             </span>
           </div>
           <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: '#D6C3E8', fontFamily: 'sans-serif' }}>
@@ -12024,8 +12024,8 @@ const AdminCreativeStudio = ({ onSendPromptToTina }) => {
         <div style={{ backgroundColor: '#230A36', border: '1.5px solid #E6C27A', borderRadius: '22px', padding: '28px', boxShadow: '0 6px 22px rgba(179, 139, 143, 0.12)' }}>
           <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
             {[
-              ['image', '🎨 Image Ad (Imagen 3)'],
-              ['video', '🎬 Video Commercial (Veo 2.0)'],
+              ['image', '🎨 Image Ad (Nano Banana 3)'],
+              ['video', '🎬 Video Commercial (Omni 1.2 Flash)'],
               ['audio', '🎵 Brand Jingle & Song (Gemini Audio)']
             ].map(([tKey, tLabel]) => (
               <button
@@ -12744,7 +12744,9 @@ const AdminAiAssistant = ({ onOpenOutreach = null, onProductDeleted, onExecutive
 
         {creative.status === 'FAILED' && creative.errorMessage && (
           <div style={{ backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '10px', padding: '10px 12px', fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#C62828', marginBottom: '10px' }}>
-            ⚠️ {creative.errorMessage}
+            ⚠️ {/storyboard/i.test(creative.errorMessage)
+              ? 'Previous video render hit an authorization/model error. Regenerate to test the current pipeline.'
+              : creative.errorMessage}
           </div>
         )}
 
