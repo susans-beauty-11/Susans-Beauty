@@ -12443,9 +12443,7 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
         body: JSON.stringify({
           model: 'gemini-omni-1.2-flash',
           input: `${fullVideoPrompt} (Aspect ratio: ${safeRatio})`,
-          generation_config: {
-            response_modalities: ['VIDEO']
-          }
+          response_format: [{ type: 'video' }]
         })
       });
 
@@ -12465,22 +12463,28 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
 
       let videoBase64 = '';
       let videoMime = 'video/mp4';
-      const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
-      for (const out of outputs) {
-        if (out?.data && String(out?.mime_type || '').includes('video')) {
-          videoBase64 = out.data;
-          videoMime = out.mime_type || 'video/mp4';
-          break;
-        }
-        const parts = Array.isArray(out?.content?.parts)
-          ? out.content.parts
-          : Array.isArray(out?.parts) ? out.parts : [];
-        const vidPart = parts.find((part) =>
-          String(part?.inlineData?.mimeType || part?.inline_data?.mime_type || '').includes('video')
-        );
-        if (vidPart) {
-          videoBase64 = vidPart.inlineData?.data || vidPart.inline_data?.data || '';
-          videoMime = vidPart.inlineData?.mimeType || vidPart.inline_data?.mime_type || 'video/mp4';
+      const candidates = [
+        ...(Array.isArray(data?.steps) ? data.steps : []),
+        ...(Array.isArray(data?.outputs) ? data.outputs : [])
+      ];
+
+      for (const entry of candidates) {
+        const contentList = Array.isArray(entry?.content)
+          ? entry.content
+          : Array.isArray(entry?.content?.parts)
+            ? entry.content.parts
+            : Array.isArray(entry?.parts)
+              ? entry.parts
+              : [entry];
+
+        const vidItem = contentList.find((item) => {
+          const mime = item?.mime_type || item?.mimeType || item?.inlineData?.mimeType || item?.inline_data?.mime_type || '';
+          return String(mime).includes('video') && (item?.data || item?.inlineData?.data || item?.inline_data?.data);
+        });
+
+        if (vidItem) {
+          videoBase64 = vidItem.data || vidItem.inlineData?.data || vidItem.inline_data?.data || '';
+          videoMime = vidItem.mime_type || vidItem.mimeType || vidItem.inlineData?.mimeType || vidItem.inline_data?.mime_type || 'video/mp4';
           break;
         }
       }
