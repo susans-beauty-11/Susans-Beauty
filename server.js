@@ -12198,34 +12198,80 @@ const runTinaGenerateAdImage = async ({ prompt = '', title = '', productName = '
     }
   }
 
-  // Attempt A: Imagen 3 (when no reference image requires multimodal editing)
+  // Attempt A: Gemini Interactions image generation (when no reference image requires multimodal editing)
   if (!refImagePart) {
-    const imagenModels = ["gemini-nano-banana-3", 'imagen-4.0-generate-001'];
-    for (const imgModel of imagenModels) {
+    const activeGeminiKey = cleanEnv(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || apiKey || '');
+    if (!activeGeminiKey) {
+      throw new Error('GEMINI_API_KEY is missing in environment variables.');
+    }
+
+    const imageModels = ['gemini-nano-banana-3', 'gemini-3.1-flash-image'];
+    let imageBase64 = '';
+    let interactionImageMime = 'image/png';
+
+    for (const imgModel of imageModels) {
       try {
-        const imgRes = await aiClient.models.generateImages({
-          model: imgModel,
-          prompt: fullImagePrompt,
-          config: {
-            numberOfImages: 1,
-            aspectRatio: safeRatio,
-            outputMimeType: 'image/png'
-          }
+        const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': activeGeminiKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: imgModel,
+            input: `${fullImagePrompt} (Aspect ratio: ${safeRatio})`,
+            store: false
+          })
         });
-        const b64 = imgRes?.generatedImages?.[0]?.image?.imageBytes;
-        if (b64) {
-          imageBuffer = Buffer.from(b64, 'base64');
-          imageMime = 'image/png';
-          modelUsed = imgModel;
-          break;
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          lastErrMsg = `${imgModel} (${resp.status}): ${data?.error?.message || resp.statusText}`;
+          console.error('Gemini Image API Error:', lastErrMsg);
+          continue;
         }
+
+        const candidates = [
+          ...(Array.isArray(data?.steps) ? data.steps : []),
+          ...(Array.isArray(data?.outputs) ? data.outputs : [])
+        ];
+
+        for (const entry of candidates) {
+          const contentList = Array.isArray(entry?.content)
+            ? entry.content
+            : Array.isArray(entry?.content?.parts)
+              ? entry.content.parts
+              : Array.isArray(entry?.parts)
+                ? entry.parts
+                : [entry];
+
+          const imgPart = contentList.find((item) => {
+            const mime = item?.mime_type || item?.mimeType || item?.inlineData?.mimeType || item?.inline_data?.mime_type || '';
+            return String(mime).includes('image') && (item?.data || item?.inlineData?.data || item?.inline_data?.data);
+          });
+
+          if (imgPart) {
+            imageBase64 = imgPart.data || imgPart.inlineData?.data || imgPart.inline_data?.data || '';
+            interactionImageMime = imgPart.mime_type || imgPart.mimeType || imgPart.inlineData?.mimeType || imgPart.inline_data?.mime_type || 'image/png';
+            modelUsed = imgModel;
+            break;
+          }
+        }
+
+        if (imageBase64) break;
+        lastErrMsg = `${imgModel}: Response contained no inline image bytes.`;
       } catch (e) {
-        lastErrMsg = e?.message || String(e);
+        lastErrMsg = `${imgModel}: ${e?.message || String(e)}`;
       }
+    }
+
+    if (imageBase64) {
+      imageBuffer = Buffer.from(imageBase64, 'base64');
+      imageMime = interactionImageMime;
     }
   }
 
-  // Attempt B: Gemini Native Image Generation (also supports reference product photo / logo)
+  // Fallback: Gemini Native Image Generation (also supports reference product photo / logo)
   if (!imageBuffer) {
     const geminiImageModels = ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image'];
     for (const gModel of geminiImageModels) {
