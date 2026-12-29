@@ -11849,7 +11849,7 @@ const runTinaDesignProductLabelAndPackaging = async ({
 
   // Attempt A: Imagen 3 (when no reference image requires multimodal composition)
   if (!refImagePart) {
-    for (const imgModel of ['imagen-3.0-generate-002', 'imagen-4.0-generate-001']) {
+    for (const imgModel of ["gemini-nano-banana-3", 'imagen-4.0-generate-001']) {
       try {
         const imgRes = await aiClient.models.generateImages({
           model: imgModel,
@@ -12200,7 +12200,7 @@ const runTinaGenerateAdImage = async ({ prompt = '', title = '', productName = '
 
   // Attempt A: Imagen 3 (when no reference image requires multimodal editing)
   if (!refImagePart) {
-    const imagenModels = ['imagen-3.0-generate-002', 'imagen-4.0-generate-001'];
+    const imagenModels = ["gemini-nano-banana-3", 'imagen-4.0-generate-001'];
     for (const imgModel of imagenModels) {
       try {
         const imgRes = await aiClient.models.generateImages({
@@ -12381,7 +12381,7 @@ const pollVeoVideoOperationInBackground = async (creativeId, initialOperation, v
   }
 };
 
-// 2. VIDEO AD GENERATOR (Google Veo Async Long-Running Job)
+// 2. VIDEO AD GENERATOR (Gemini Interactions API)
 const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '', platform = 'TikTok / Reels', aspectRatio = '9:16' } = {}, req = null) => {
   const apiKey = getTinaGeminiApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
@@ -12407,28 +12407,10 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
   } catch (e) {}
 
   const resolvedTitle = String(title || `${platform} Video Ad: ${productName || cleanPrompt.slice(0, 38)}`).trim();
-  let operation = null;
-  let modelUsed = '';
-  let startErr = '';
+  const activeGeminiKey = cleanEnv(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || apiKey || '');
 
-  const veoModels = ['veo-2.0-generate-001', 'veo-3.0-generate-001'];
-  for (const vModel of veoModels) {
-    try {
-      operation = await veoClient.models.generateVideos({
-        model: vModel,
-        prompt: fullVideoPrompt,
-        config: {
-          aspectRatio: safeRatio,
-          numberOfVideos: 1
-        }
-      });
-      if (operation) {
-        modelUsed = vModel;
-        break;
-      }
-    } catch (e) {
-      startErr = e?.message || String(e);
-    }
+  if (!activeGeminiKey) {
+    throw new Error('GEMINI_API_KEY is missing in environment variables.');
   }
 
   const savedDoc = await TinaCreativeAsset.create({
@@ -12437,29 +12419,116 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
     prompt: cleanPrompt,
     platform,
     aspectRatio: safeRatio,
-    modelUsed: modelUsed || 'veo-unavailable',
-    status: operation ? 'GENERATING' : 'FAILED',
-    errorMessage: operation ? '' : 'Google Veo video generation encountered an authorization notice. Swapped to production storyboard and scene keyframes while Tier 1 quota propagates.',
+    modelUsed: 'gemini-omni-1.2-flash',
+    status: 'GENERATING',
+    errorMessage: '',
     mimeType: 'video/mp4',
     ext: '.mp4',
     sizeBytes: 0,
     mediaData: null,
-    externalOperationName: String(operation?.name || ''),
+    externalOperationName: '',
     adCaption,
     hashtags,
     productName: String(productName || '').trim()
   });
 
-  if (operation) {
-    setImmediate(() => {
-      pollVeoVideoOperationInBackground(savedDoc._id, operation, veoClient, apiKey);
-    });
-  }
+  setImmediate(async () => {
+    try {
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': activeGeminiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'gemini-omni-1.2-flash',
+          input: `${fullVideoPrompt} (Aspect ratio: ${safeRatio})`,
+          generation_config: {
+            response_modalities: ['VIDEO']
+          }
+        })
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const rawReason = data?.error?.message || `HTTP ${resp.status}`;
+        console.error('Gemini Omni Video API Error:', resp.status, JSON.stringify(data));
+        await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+          $set: {
+            status: 'FAILED',
+            errorMessage: `Gemini Omni Video (${resp.status}): ${rawReason}`,
+            updatedAt: new Date()
+          }
+        });
+        return;
+      }
+
+      let videoBase64 = '';
+      let videoMime = 'video/mp4';
+      const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
+      for (const out of outputs) {
+        if (out?.data && String(out?.mime_type || '').includes('video')) {
+          videoBase64 = out.data;
+          videoMime = out.mime_type || 'video/mp4';
+          break;
+        }
+        const parts = Array.isArray(out?.content?.parts)
+          ? out.content.parts
+          : Array.isArray(out?.parts) ? out.parts : [];
+        const vidPart = parts.find((part) =>
+          String(part?.inlineData?.mimeType || part?.inline_data?.mime_type || '').includes('video')
+        );
+        if (vidPart) {
+          videoBase64 = vidPart.inlineData?.data || vidPart.inline_data?.data || '';
+          videoMime = vidPart.inlineData?.mimeType || vidPart.inline_data?.mime_type || 'video/mp4';
+          break;
+        }
+      }
+
+      if (!videoBase64) {
+        console.error('Gemini Omni returned no inline video bytes:', JSON.stringify(data).slice(0, 500));
+        await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+          $set: {
+            status: 'FAILED',
+            externalOperationName: String(data?.id || ''),
+            errorMessage: 'Gemini Omni finished without inline MP4 data. Check Render logs for response structure.',
+            updatedAt: new Date()
+          }
+        });
+        return;
+      }
+
+      const videoBuf = Buffer.from(videoBase64, 'base64');
+      await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+        $set: {
+          status: 'READY',
+          mimeType: videoMime,
+          sizeBytes: videoBuf.length,
+          mediaData: videoBuf,
+          externalOperationName: String(data?.id || ''),
+          errorMessage: '',
+          updatedAt: new Date()
+        }
+      });
+      console.log(`🎬 Saved Gemini Omni commercial "${resolvedTitle}" (${videoBuf.length} bytes) to Ad Gallery.`);
+    } catch (bgErr) {
+      console.error('Gemini Omni Background Render Exception:', bgErr);
+      try {
+        await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+          $set: {
+            status: 'FAILED',
+            errorMessage: `Video render error: ${bgErr?.message || String(bgErr)}`,
+            updatedAt: new Date()
+          }
+        });
+      } catch (updateErr) {
+        console.error('Failed to mark Gemini Omni video render as failed:', updateErr);
+      }
+    }
+  });
 
   const card = buildTinaCreativePublicSummary(savedDoc, req);
-  const summaryText = operation
-    ? `🎬 Tina started rendering your ${platform} Video Ad "${resolvedTitle}" (${safeRatio}) with ${modelUsed}! It renders in the background (~1–2 min) and will appear live in this chat card automatically.`
-    : `⚠️ Tina wrote your ${platform} video ad caption, but Google Veo returned: ${savedDoc.errorMessage}`;
+  const summaryText = `🎬 Tina started rendering your ${platform} Video Ad "${resolvedTitle}" (${safeRatio}) with gemini-omni-1.2-flash! It renders in the background and will appear live in Ad Gallery automatically.`;
 
   return { summaryText, card };
 };
