@@ -11086,12 +11086,21 @@ const getGeminiClient = () => {
     throw new Error("Missing '@google/genai' package on server. Run: npm install @google/genai");
   }
 
-  const rawKey = cleanEnv(process.env.GEMINI_API_KEY);
-  if (!rawKey) {
-    throw new Error('GEMINI_API_KEY is missing or empty in server .env file.');
+  const apiKey = cleanEnv(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+  if (!apiKey) {
+    throw new Error('Missing GEMINI_API_KEY environment variable.');
   }
 
-  return { ai: new GoogleGenAI({ apiKey: rawKey }), Type, model: GEMINI_MODEL };
+  const ai = new GoogleGenAI({ apiKey });
+  const model = cleanEnv(process.env.GEMINI_MODEL) || 'gemini-3.8-flash';
+  return {
+    ai,
+    Type,
+    model,
+    models: ai.models,
+    interactions: ai.interactions,
+    files: ai.files
+  };
 };
 
 // ---------------- TINA PHASE 7: COLD EMAIL OUTREACH ENGINE (THROTTLED IONOS + AUTO-STOP ON REPLY) ---------------- //
