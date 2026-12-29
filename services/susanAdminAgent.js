@@ -3,22 +3,25 @@
  * Tina — Internal Admin Operations Co-Pilot for Susan's Beauty Consulting
  */
 
+const fs = require('fs');
+const path = require('path');
 const { GoogleGenAI } = require('@google/genai');
 
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+
 const MODEL_CASCADE = [
-  process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-  'gemini-3.6-flash',
+  process.env.GEMINI_MODEL || 'gemini-3.8-flash',
   'gemini-4-hydrogen',
-  'gemini-3.1-flash-lite',
+  'gemini-3.8-pro',
 ].filter((m, i, arr) => Boolean(m) && arr.indexOf(m) === i);
 
 const TINA_SYSTEM_INSTRUCTION = [
   "You are Tina, the internal Admin Operations Co-Pilot for Susan's Beauty Consulting (susansbeautyconsulting.com), built for founder Susan Coke and developer Max Ruehlen.",
   "Keep answers concise, operational, and data-backed.",
   "Business invariants:",
-  "1. Catalog enforcement: US-warehouse skincare & beauty products only.",
+  "1. Catalog enforcement: US-warehouse skincare & beauty products only (originCountryCode: 'US').",
   "2. Boutique pricing: 2x retail price marked down from 6.5x MSRP.",
-  "3. Membership tiers: Radiance ($100/mo), Luminary ($40/mo), Essential Glow ($20/mo), all with a 14-day free trial where 1:1 store credits and the 5-product monthly box unlock only after full payment. Private VIP passes (10 strategic single-use codes handed out personally by Susan, maxUses=1, non-public) exclude the box and 1:1 credit match. Store credits never stack with percentage-off promo codes.",
+  "3. Membership tiers: Radiance ($119/mo), Luminary ($49/mo), Essential Glow ($19/mo), all with a 14-day free trial where 1:1 store credits and the monthly box unlock only after full payment. Private VIP passes (10 strategic single-use codes handed out personally by Susan, maxUses=1, non-public) exclude the box and 1:1 credit match. Store credits never stack with percentage-off promo codes.",
   "4. Guardrails: Never execute Stripe payouts, refunds, order cancellations, live bulk catalog price changes, or outbound IONOS emails without explicit admin confirmation.",
 ].join("\n");
 
@@ -166,11 +169,11 @@ function checkGuardrailAuthorization(toolSpec, args, confirmedSet) {
 // [TINA_ROUTER_GUARDS_END]
 
 const TINA_CATEGORY_KEYWORDS = {
-  inventory: ['inventory', 'stock', 'catalog', 'product', 'us', 'warehouse', 'price', 'pricing', '2x', '6.5x', 'msrp', 'sku', 'cj', 'sync', 'audit'],
+  inventory: ['inventory', 'stock', 'catalog', 'product', 'us', 'warehouse', 'price', 'pricing', '2x', '6.5x', 'msrp', 'sku', 'cj', 'sync', 'audit', 'promo', 'code', 'vip', 'founding'],
   finance: ['stripe', 'balance', 'payout', 'refund', 'order', 'revenue', 'sales', 'cancel', 'cj balance', 'wallet', 'freight'],
   inbox: ['inbox', 'email', 'ionos', 'reply', 'message', 'outreach', 'cold', 'blueprint', 'customer', 'unread', 'draft'],
   geo: ['geo', 'seo', 'article', 'wiki', 'llms.txt', 'json-ld', 'schema', 'faq', 'lily', 'customer question'],
-  studio: ['video', 'ad', 'graphic', 'image', 'jingle', 'voiceover', 'tts', 'audio', 'job', 'studio', 'reel', 'tiktok'],
+  studio: ['video', 'ad', 'graphic', 'image', 'jingle', 'song', 'music', 'voiceover', 'tts', 'audio', 'job', 'studio', 'reel', 'tiktok', 'commercial'],
 };
 
 function selectScopedTools(message) {
@@ -220,53 +223,40 @@ function escapeAdminRegex(str) {
   return out;
 }
 
-function buildAdminUsWarehouseFilter(includeOutOfStock) {
-  const clauses = [
-    {
-      $or: [
-        { warehouseCountry: "US" },
-        { countryCode: "US" },
-        { warehouse: /US|United States/i },
-        { isUsWarehouse: true },
-        { shipFrom: /US/i },
-      ],
-    },
-  ];
-  if (!includeOutOfStock) {
-    clauses.push({
-      $or: [
-        { stock: { $gt: 0 } },
-        { inventory: { $gt: 0 } },
-        { quantity: { $gt: 0 } },
-        { inStock: true },
-      ],
-    });
-  }
-  return { $and: clauses };
+function buildAdminUsWarehouseFilter(_includeOutOfStock) {
+  return {
+    $or: [
+      { originCountryCode: "US" },
+      { countryCode: "US" },
+      { warehouseCountry: "US" },
+      { isUsWarehouse: true },
+    ],
+  };
 }
 
 const ADMIN_PRODUCT_LEAN_FIELDS = [
-  "_id", "sku", "cjSku", "pid", "title", "name", "category", "subCategory",
-  "warehouseCountry", "warehouse", "shipFrom", "wholesalePrice", "costPrice",
-  "supplierPrice", "price", "retailPrice", "msrp", "compareAtPrice",
-  "originalPrice", "stock", "inventory", "quantity", "active", "published", "updatedAt"
+  "_id", "sku", "cjSku", "cjPid", "pid", "title", "name", "category", "ritualStep",
+  "originCountryCode", "warehouseCountry", "wholesalePriceUsd", "wholesalePrice",
+  "costPrice", "price", "retailPrice", "msrp", "compareAtPrice",
+  "stock", "inventory", "quantity", "lastSyncedAt", "updatedAt"
 ].join(" ");
 
 function analyzeProductPricingRow(doc) {
-  const cost = Number(doc.wholesalePrice ?? doc.costPrice ?? doc.supplierPrice ?? 0);
+  const cost = Number(doc.wholesalePriceUsd ?? doc.wholesalePrice ?? doc.costPrice ?? 0);
   const retail = Number(doc.retailPrice ?? doc.price ?? 0);
-  const msrp = Number(doc.msrp ?? doc.compareAtPrice ?? doc.originalPrice ?? 0);
+  const msrp = Number(doc.msrp ?? doc.compareAtPrice ?? 0);
   const expectedRetail = cost > 0 ? Number((cost * 2).toFixed(2)) : retail;
   const expectedMsrp = cost > 0 ? Number((cost * 6.5).toFixed(2)) : msrp;
   const retailDrift = cost > 0 ? Math.abs(retail - expectedRetail) > 0.05 : false;
-  const msrpDrift = cost > 0 ? Math.abs(msrp - expectedMsrp) > 0.05 : false;
-  const stockCount = Number(doc.stock ?? doc.inventory ?? doc.quantity ?? 0);
+  const msrpDrift = cost > 0 && msrp > 0 ? Math.abs(msrp - expectedMsrp) > 0.05 : false;
+  const stockCount = Number(doc.stock ?? doc.inventory ?? doc.quantity ?? 1);
 
   return {
     id: String(doc._id),
-    sku: doc.sku || doc.cjSku || doc.pid || String(doc._id).slice(-6),
+    sku: doc.cjSku || doc.sku || doc.cjPid || doc.pid || String(doc._id).slice(-6),
     title: doc.title || doc.name || "Untitled US Product",
-    category: doc.category || doc.subCategory || "Skincare",
+    category: doc.ritualStep || doc.category || "Skincare",
+    originCountryCode: doc.originCountryCode || doc.warehouseCountry || "US",
     stock: stockCount,
     wholesaleCostUsd: Number(cost.toFixed(2)),
     currentRetailUsd: Number(retail.toFixed(2)),
@@ -286,12 +276,12 @@ registerTool({
   declaration: {
     name: "search_us_warehouse_inventory",
     description:
-      "Searches US-warehouse skincare & beauty inventory in MongoDB (lean projection) by keyword, SKU, category, or low-stock threshold, returning stock levels, wholesale cost, 2x retail price, and 6.5x MSRP.",
+      "Searches US-warehouse skincare & beauty inventory in MongoDB by keyword, SKU, category, or low-stock threshold, returning wholesale cost, 2x retail price, and 6.5x MSRP.",
     parameters: {
       type: "OBJECT",
       properties: {
         query: { type: "STRING", description: "Optional keyword, product title, or SKU to search." },
-        category: { type: "STRING", description: "Optional category filter." },
+        category: { type: "STRING", description: "Optional ritualStep or category filter." },
         lowStockThreshold: { type: "NUMBER", description: "Optional max stock level." },
         includeOutOfStock: { type: "BOOLEAN", description: "Include 0-stock US items if true." },
         limit: { type: "NUMBER", description: "Max items to return (1 to 25, defaults to 15)." },
@@ -311,19 +301,18 @@ registerTool({
     }
 
     const Product = resolveAdminProductModel(context);
-    const base = buildAdminUsWarehouseFilter(includeOos);
-    const clauses = [...base.$and];
+    const clauses = [buildAdminUsWarehouseFilter(includeOos)];
 
     if (args.query && String(args.query).trim()) {
       const rx = new RegExp(escapeAdminRegex(String(args.query).trim()), "i");
       clauses.push({
-        $or: [{ title: rx }, { name: rx }, { sku: rx }, { cjSku: rx }, { pid: rx }, { category: rx }],
+        $or: [{ title: rx }, { name: rx }, { sku: rx }, { cjSku: rx }, { cjPid: rx }, { ritualStep: rx }],
       });
     }
 
     if (args.category && String(args.category).trim()) {
       const catRx = new RegExp(escapeAdminRegex(String(args.category).trim()), "i");
-      clauses.push({ $or: [{ category: catRx }, { subCategory: catRx }] });
+      clauses.push({ $or: [{ ritualStep: catRx }, { category: catRx }, { tags: catRx }] });
     }
 
     if (typeof args.lowStockThreshold === "number" && !Number.isNaN(args.lowStockThreshold)) {
@@ -338,7 +327,7 @@ registerTool({
 
     const docs = await Product.find({ $and: clauses })
       .select(ADMIN_PRODUCT_LEAN_FIELDS)
-      .sort({ updatedAt: -1 })
+      .sort({ lastSyncedAt: -1, updatedAt: -1 })
       .limit(cap)
       .lean();
 
@@ -371,19 +360,19 @@ registerTool({
   handler: async (args, context) => {
     const Product = resolveAdminProductModel(context);
     const sampleCap = Math.min(Math.max(Number(args.maxSamples) || 15, 1), 40);
+    const usFilter = buildAdminUsWarehouseFilter(true);
 
-    const [usDocs, nonUsCount] = await Promise.all([
-      Product.find(buildAdminUsWarehouseFilter(true)).select(ADMIN_PRODUCT_LEAN_FIELDS).limit(500).lean(),
-      Product.countDocuments({ $nor: buildAdminUsWarehouseFilter(true).$and[0].$or }),
+    const [usDocs, totalUsCount, nonUsCount] = await Promise.all([
+      Product.find(usFilter).select(ADMIN_PRODUCT_LEAN_FIELDS).limit(500).lean(),
+      Product.countDocuments(usFilter),
+      Product.countDocuments({ $nor: usFilter.$or }),
     ]);
 
     let alignedCount = 0;
-    let inStockUsCount = 0;
     const driftedSkus = [];
 
     for (const doc of usDocs) {
       const row = analyzeProductPricingRow(doc);
-      if (row.stock > 0) inStockUsCount += 1;
       if (row.pricingAligned) {
         alignedCount += 1;
       } else if (driftedSkus.length < sampleCap) {
@@ -392,8 +381,8 @@ registerTool({
     }
 
     return {
-      totalUsProductsScanned: usDocs.length,
-      inStockUsProducts: inStockUsCount,
+      totalUsProductsInCatalog: totalUsCount,
+      scannedSampleCount: usDocs.length,
       nonUsProductsDetected: nonUsCount,
       alignedWith2xAnd6_5xCount: alignedCount,
       driftedCount: usDocs.length - alignedCount,
@@ -426,13 +415,12 @@ registerTool({
   },
   handler: async (args, context) => {
     const Product = resolveAdminProductModel(context);
-    const base = buildAdminUsWarehouseFilter(true);
-    const clauses = [...base.$and];
+    const clauses = [buildAdminUsWarehouseFilter(true)];
 
     if (args.skuFilter && String(args.skuFilter).trim()) {
       const rx = new RegExp(escapeAdminRegex(String(args.skuFilter).trim()), "i");
       clauses.push({
-        $or: [{ sku: rx }, { cjSku: rx }, { pid: rx }, { title: rx }, { name: rx }],
+        $or: [{ sku: rx }, { cjSku: rx }, { cjPid: rx }, { title: rx }, { name: rx }],
       });
     }
 
@@ -441,19 +429,19 @@ registerTool({
     const previewChanges = [];
 
     for (const doc of docs) {
-      const cost = Number(doc.wholesalePrice ?? doc.costPrice ?? doc.supplierPrice ?? 0);
+      const cost = Number(doc.wholesalePriceUsd ?? doc.wholesalePrice ?? doc.costPrice ?? 0);
       if (cost <= 0) continue;
 
       const newRetail = Number((cost * 2).toFixed(2));
       const newMsrp = Number((cost * 6.5).toFixed(2));
       const curRetail = Number(doc.retailPrice ?? doc.price ?? 0);
-      const curMsrp = Number(doc.msrp ?? doc.compareAtPrice ?? doc.originalPrice ?? 0);
+      const curMsrp = Number(doc.msrp ?? doc.compareAtPrice ?? 0);
 
       if (Math.abs(curRetail - newRetail) > 0.01 || Math.abs(curMsrp - newMsrp) > 0.01) {
         if (previewChanges.length < 20) {
           previewChanges.push({
             id: String(doc._id),
-            sku: doc.sku || doc.cjSku || String(doc._id).slice(-6),
+            sku: doc.cjSku || doc.sku || String(doc._id).slice(-6),
             title: doc.title || doc.name || "US Product",
             wholesaleCostUsd: cost,
             oldRetailUsd: curRetail,
@@ -469,6 +457,7 @@ registerTool({
               $set: {
                 price: newRetail,
                 retailPrice: newRetail,
+                markupMultiplier: 2.0,
                 msrp: newMsrp,
                 compareAtPrice: newMsrp,
                 updatedAt: new Date(),
@@ -532,39 +521,31 @@ registerTool({
     const cleanSku = String(args.sku).trim();
 
     const updateFields = {
+      cjSku: cleanSku,
       sku: cleanSku,
       title: String(args.title).trim(),
-      name: String(args.title).trim(),
-      category: args.category ? String(args.category).trim() : "Skincare",
-      wholesalePrice: cost,
-      costPrice: cost,
+      ritualStep: args.category ? String(args.category).trim() : "Step 3: Serum & Essence",
+      wholesalePriceUsd: cost,
+      markupMultiplier: 2.0,
       price: retailPrice,
-      retailPrice,
       msrp,
-      compareAtPrice: msrp,
-      warehouseCountry: "US",
-      countryCode: "US",
-      isUsWarehouse: true,
-      active: true,
-      published: true,
-      updatedAt: new Date(),
+      originCountryCode: "US",
+      lastSyncedAt: new Date(),
     };
 
     if (typeof args.stock === "number" && !Number.isNaN(args.stock)) {
       updateFields.stock = Math.max(0, Math.floor(args.stock));
-      updateFields.inventory = updateFields.stock;
     }
     if (args.description) updateFields.description = String(args.description).trim();
-    if (Array.isArray(args.keyIngredients)) updateFields.keyIngredients = args.keyIngredients;
+    if (Array.isArray(args.keyIngredients)) updateFields.keyActives = args.keyIngredients;
     if (args.imageUrl) {
       updateFields.imageUrl = String(args.imageUrl).trim();
-      updateFields.image = updateFields.imageUrl;
     }
 
     const doc = await Product.findOneAndUpdate(
-      { $or: [{ sku: cleanSku }, { cjSku: cleanSku }] },
-      { $set: updateFields, $setOnInsert: { createdAt: new Date() } },
-      { upsert: true, new: true }
+      { $or: [{ cjSku: cleanSku }, { sku: cleanSku }] },
+      { $set: updateFields },
+      { upsert: true, returnDocument: "after" }
     ).lean();
 
     if (context && typeof context.clearCachePrefix === "function") {
@@ -579,8 +560,7 @@ registerTool({
       wholesaleCostUsd: cost,
       retailPriceUsd: retailPrice,
       msrpUsd: msrp,
-      stock: doc.stock ?? updateFields.stock ?? 0,
-      warehouseCountry: "US",
+      originCountryCode: "US",
     };
   },
 });
@@ -713,7 +693,7 @@ registerTool({
   declaration: {
     name: "list_recent_admin_orders",
     description:
-      "Lists recent boutique orders from MongoDB (lean projection) with customer email, retail total, promo/credit usage, Stripe payment intent ID, and CJ fulfillment/tracking status.",
+      "Lists recent boutique orders from MongoDB with customer email, retail total, store credit applied, Stripe session ID, and CJ fulfillment/tracking status.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -732,36 +712,29 @@ registerTool({
     const query = {};
     if (args.statusFilter && String(args.statusFilter).trim()) {
       const rx = new RegExp(escapeAdminRegex(String(args.statusFilter).trim()), "i");
-      query.$or = [{ status: rx }, { fulfillmentStatus: rx }, { paymentStatus: rx }];
+      query.$or = [{ status: rx }, { cjOrderStatus: rx }];
     }
 
     const docs = await OrderModel.find(query)
-      .select("_id orderNumber orderId customerName customerEmail email total totalAmount amountTotal paymentStatus status fulfillmentStatus stripePaymentIntentId trackingNumber cjOrderId promoCode storeCreditUsedUsd createdAt")
+      .select("_id customerName customerEmail totalAmount status stripeSessionId tracking_code trackingNumber cjOrderId cjOrderStatus storeCreditApplied createdAt")
       .sort({ createdAt: -1 })
       .limit(cap)
       .lean();
 
-    const orders = docs.map((d) => {
-      const raw = Number(d.total ?? d.totalAmount ?? d.amountTotal ?? 0);
-      const totalUsd =
-        d.amountTotal && !d.total && !d.totalAmount && raw >= 100
-          ? Number((raw / 100).toFixed(2))
-          : Number(raw.toFixed(2));
-      return {
-        id: String(d._id),
-        orderNumber: d.orderNumber || d.orderId || String(d._id).slice(-6),
-        customerEmail: d.customerEmail || d.email || "",
-        totalUsd,
-        paymentStatus: d.paymentStatus || "paid",
-        fulfillmentStatus: d.fulfillmentStatus || d.status || "processing",
-        stripePaymentIntentId: d.stripePaymentIntentId || null,
-        cjOrderId: d.cjOrderId || null,
-        trackingNumber: d.trackingNumber || null,
-        promoCode: d.promoCode || null,
-        storeCreditUsedUsd: Number(d.storeCreditUsedUsd || 0),
-        createdAt: d.createdAt ? new Date(d.createdAt).toISOString() : null,
-      };
-    });
+    const orders = docs.map((d) => ({
+      id: String(d._id),
+      orderNumber: String(d._id).slice(-6).toUpperCase(),
+      customerName: d.customerName || "",
+      customerEmail: d.customerEmail || "",
+      totalUsd: Number(Number(d.totalAmount || 0).toFixed(2)),
+      status: d.status || "Pending",
+      cjOrderStatus: d.cjOrderStatus || "",
+      stripeSessionId: d.stripeSessionId || null,
+      cjOrderId: d.cjOrderId || null,
+      trackingNumber: d.tracking_code || d.trackingNumber || null,
+      storeCreditUsedUsd: Number(d.storeCreditApplied || 0),
+      createdAt: d.createdAt ? new Date(d.createdAt).toISOString() : null,
+    }));
 
     return { returned: orders.length, orders };
   },
@@ -820,7 +793,7 @@ registerTool({
   declaration: {
     name: "refund_stripe_order",
     description:
-      "Issues a full or partial Stripe refund for an order and updates the MongoDB order paymentStatus. Requires explicit admin confirmation.",
+      "Issues a full or partial Stripe refund for an order and updates the MongoDB order status. Requires explicit admin confirmation.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -837,33 +810,34 @@ registerTool({
     if (!OrderModel) throw new Error("Order Mongoose model not found.");
 
     const clean = String(args.orderNumber).replace(/^#/, "").trim();
-    const rx = new RegExp("^" + escapeAdminRegex(clean) + "$", "i");
-    const clauses = [{ orderNumber: rx }, { orderId: rx }];
+    const clauses = [];
     if (/^[0-9a-fA-F]{24}$/.test(clean)) clauses.push({ _id: clean });
 
-    const orderDoc = await OrderModel.findOne({ $or: clauses });
+    const orderDoc = clauses.length > 0 ? await OrderModel.findOne({ $or: clauses }) : null;
     if (!orderDoc) throw new Error("Order not found: " + clean);
 
     const stripe = getStripeSdkClient();
     let refundRecord = null;
-    if (stripe && orderDoc.stripePaymentIntentId) {
-      const params = { payment_intent: orderDoc.stripePaymentIntentId };
-      if (args.amount && Number(args.amount) > 0) {
-        params.amount = Math.round(Number(args.amount) * 100);
+    if (stripe && orderDoc.stripeSessionId && orderDoc.stripeSessionId.startsWith("cs_")) {
+      const sess = await stripe.checkout.sessions.retrieve(orderDoc.stripeSessionId);
+      if (sess && sess.payment_intent) {
+        const params = { payment_intent: String(sess.payment_intent) };
+        if (args.amount && Number(args.amount) > 0) {
+          params.amount = Math.round(Number(args.amount) * 100);
+        }
+        refundRecord = await stripe.refunds.create(params);
       }
-      refundRecord = await stripe.refunds.create(params);
     }
 
-    orderDoc.paymentStatus = args.amount ? "partially_refunded" : "refunded";
-    orderDoc.status = "refunded";
+    orderDoc.status = "REFUNDED";
     orderDoc.updatedAt = new Date();
     await orderDoc.save();
 
     return {
       refunded: true,
-      orderNumber: orderDoc.orderNumber || clean,
+      orderNumber: String(orderDoc._id).slice(-6).toUpperCase(),
       stripeRefundId: refundRecord ? refundRecord.id : null,
-      paymentStatus: orderDoc.paymentStatus,
+      status: orderDoc.status,
     };
   },
 });
@@ -875,11 +849,11 @@ registerTool({
   declaration: {
     name: "cancel_order_and_sync",
     description:
-      "Cancels an unshipped boutique order in MongoDB and restores US-warehouse stock counts. Requires explicit admin confirmation.",
+      "Cancels an unshipped boutique order in MongoDB. Requires explicit admin confirmation.",
     parameters: {
       type: "OBJECT",
       properties: {
-        orderNumber: { type: "STRING", description: "Order number or MongoDB _id to cancel." },
+        orderNumber: { type: "STRING", description: "Order MongoDB _id to cancel." },
         confirmed: { type: "BOOLEAN", description: "Must be true after explicit admin approval." },
       },
       required: ["orderNumber"],
@@ -890,41 +864,18 @@ registerTool({
     if (!OrderModel) throw new Error("Order Mongoose model not found.");
 
     const clean = String(args.orderNumber).replace(/^#/, "").trim();
-    const rx = new RegExp("^" + escapeAdminRegex(clean) + "$", "i");
-    const clauses = [{ orderNumber: rx }, { orderId: rx }];
-    if (/^[0-9a-fA-F]{24}$/.test(clean)) clauses.push({ _id: clean });
+    if (!/^[0-9a-fA-F]{24}$/.test(clean)) throw new Error("Provide a valid 24-character Order ID.");
 
-    const orderDoc = await OrderModel.findOne({ $or: clauses });
+    const orderDoc = await OrderModel.findById(clean);
     if (!orderDoc) throw new Error("Order not found: " + clean);
 
-    orderDoc.status = "cancelled";
-    orderDoc.fulfillmentStatus = "cancelled";
+    orderDoc.status = "CANCELLED";
     orderDoc.updatedAt = new Date();
     await orderDoc.save();
 
-    const Product = resolveAdminProductModel(context);
-    const items = Array.isArray(orderDoc.items) ? orderDoc.items : [];
-    let restockedCount = 0;
-    for (const item of items) {
-      const qty = Math.max(Number(item.quantity || 1), 1);
-      const sku = item.sku || item.cjSku;
-      if (sku && Product) {
-        await Product.updateOne(
-          { $or: [{ sku }, { cjSku: sku }] },
-          { $inc: { stock: qty, inventory: qty } }
-        );
-        restockedCount += qty;
-      }
-    }
-
-    if (context && typeof context.clearCachePrefix === "function") {
-      context.clearCachePrefix("tina:inv:");
-    }
-
     return {
       cancelled: true,
-      orderNumber: orderDoc.orderNumber || clean,
-      restockedUnits: restockedCount,
+      orderNumber: String(orderDoc._id).slice(-6).toUpperCase(),
     };
   },
 });
@@ -945,8 +896,8 @@ function getIonosImapConfig() {
     process.env.SMTP_PASS ||
     process.env.EMAIL_PASS ||
     "";
-  const host = process.env.IONOS_IMAP_HOST || "imap.ionos.com";
-  const port = Number(process.env.IONOS_IMAP_PORT || 993);
+  const host = process.env.IONOS_IMAP_HOST || process.env.IMAP_HOST || "imap.ionos.com";
+  const port = Number(process.env.IONOS_IMAP_PORT || process.env.IMAP_PORT || 993);
   return { user, pass, host, port };
 }
 
@@ -966,6 +917,38 @@ function extractPlainSnippet(rawSource, maxLen) {
 }
 
 async function fetchIonosMessages({ unreadOnly = false, query = "", limit = 10 }) {
+  // Prefer synced MongoDB InboundEmail collection first (zero extra npm dependencies, instant)
+  try {
+    const mongoose = require("mongoose");
+    const InboundEmailModel = mongoose.models && mongoose.models.InboundEmail;
+    if (InboundEmailModel) {
+      const cap = Math.min(Math.max(Number(limit) || 10, 1), 20);
+      const q = { isArchived: { $ne: true } };
+      if (unreadOnly) q.isRead = false;
+      if (query && String(query).trim()) {
+        const rx = new RegExp(escapeAdminRegex(String(query).trim()), "i");
+        q.$or = [{ fromName: rx }, { fromEmail: rx }, { subject: rx }, { snippet: rx }, { textBody: rx }];
+      }
+      const docs = await InboundEmailModel.find(q).sort({ receivedAt: -1 }).limit(cap).lean();
+      return {
+        configured: true,
+        source: "mongodb_inbound_inbox",
+        returned: docs.length,
+        messages: docs.map((m) => ({
+          id: String(m._id),
+          uid: m.uid || 0,
+          messageId: m.messageId || null,
+          fromName: m.fromName || m.fromEmail,
+          fromEmail: m.fromEmail,
+          subject: m.subject || "(No Subject)",
+          date: m.receivedAt ? new Date(m.receivedAt).toISOString() : null,
+          unread: !m.isRead,
+          snippet: m.snippet || String(m.textBody || "").slice(0, 320),
+        })),
+      };
+    }
+  } catch (_) {}
+
   const cfg = getIonosImapConfig();
   if (!cfg.pass) {
     return {
@@ -984,7 +967,7 @@ async function fetchIonosMessages({ unreadOnly = false, query = "", limit = 10 }
       configured: true,
       imapLibraryMissing: true,
       messages: [],
-      note: "Install imapflow (npm install imapflow) to enable live IONOS IMAP inbox reading.",
+      note: "InboundEmail model not available and imapflow is not installed.",
     };
   }
 
@@ -1067,7 +1050,7 @@ registerTool({
   declaration: {
     name: "read_ionos_inbox",
     description:
-      "Reads recent or unread emails from Susan's IONOS mailbox (Susan.Coke@SusansBeautyConsulting.com) with sender, subject, date, and clean text snippet (cached 30s).",
+      "Reads recent or unread emails from Susan's IONOS mailbox (Susan.Coke@SusansBeautyConsulting.com) with sender, subject, date, and clean text snippet.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -1149,7 +1132,7 @@ function getIonosSmtpTransport() {
     process.env.EMAIL_PASS ||
     "";
   const host = process.env.IONOS_SMTP_HOST || process.env.SMTP_HOST || "smtp.ionos.com";
-  const port = Number(process.env.IONOS_SMTP_PORT || process.env.SMTP_PORT || 587);
+  const port = Number(process.env.IONOS_SMTP_PORT || process.env.SMTP_PORT || 465);
 
   if (!pass) {
     return { configured: false, user, transporter: null };
@@ -1166,6 +1149,7 @@ function getIonosSmtpTransport() {
     host,
     port,
     secure: port === 465,
+    family: 4,
     auth: { user, pass },
   });
 
@@ -1239,7 +1223,7 @@ registerTool({
     }
 
     const mailOptions = {
-      from: "Susan Coke <" + smtp.user + ">",
+      from: "Susan's Beauty Consulting <" + smtp.user + ">",
       to: String(args.to || "").trim(),
       subject: String(args.subject || "").trim(),
       text: String(args.bodyText || "").trim(),
@@ -1349,7 +1333,7 @@ registerTool({
       if (!item.email) continue;
       try {
         await smtp.transporter.sendMail({
-          from: "Susan Coke <" + smtp.user + ">",
+          from: "Susan's Beauty Consulting <" + smtp.user + ">",
           to: item.email,
           subject: item.subject,
           text: item.body,
@@ -1424,7 +1408,7 @@ registerTool({
       "1. Concise 2-sentence Direct Answer Summary at the top (ideal for Google AI Overviews and featured snippets).",
       "2. Mechanism of Action & Ingredient Science (clear H2 headings, bulleted takeaways, compatibility warnings).",
       "3. Step-by-Step Morning & Evening Application Protocol.",
-      "4. Boutique Access Note: Explain that Susan's Beauty Consulting ships curated US-warehouse clinical skincare at 2x boutique value (up to 70% off traditional MSRP) and offers Founding 50 memberships (Essential Glow $20/mo, Luminary $40/mo, Radiance $100/mo with a 14-day free trial).",
+      "4. Boutique Access Note: Explain that Susan's Beauty Consulting ships curated US-warehouse clinical skincare at 2x boutique value (up to 70% off traditional MSRP) and offers Founding 50 memberships (Essential Glow $19/mo, Luminary $49/mo, Radiance $119/mo with a 14-day free trial).",
       "5. 4 concise Q&A pairs at the bottom.",
     ].filter(Boolean).join("\n");
 
@@ -1553,7 +1537,7 @@ registerTool({
       "> Curated US-warehouse clinical skincare & beauty boutique founded by Susan Coke (https://susansbeautyconsulting.com). Authentic formulations shipped from US warehouses at 2x boutique pricing (up to 70% off traditional MSRP).",
       "",
       "## Founding 50 Memberships",
-      "- Essential Glow ($20/mo), Luminary ($40/mo), Radiance ($100/mo): Includes a 14-day free trial; 1:1 store credits and the 5-product monthly curated box unlock after full payment.",
+      "- Essential Glow ($19/mo), Luminary ($49/mo), Radiance ($119/mo): Includes a 14-day free trial; 1:1 store credits and the monthly curated box unlock after full payment.",
       "- FREE10 / VIPFREE10: 10 promotional spots excluding the monthly box and 1:1 credit match.",
       "",
       "## Authority Guides & FAQs",
@@ -1585,7 +1569,7 @@ registerTool({
 
 // [TINA_MEDIA_STUDIO_START]
 // ============================================================================
-// 3G. Multimodal Ad Graphics, Voiceover TTS & Async Veo Video Studio
+// 3G. Multimodal Ad Graphics, Voiceover TTS & Async Gemini Omni Video Studio
 // ============================================================================
 function ensureStudioOutputDir() {
   const dir = path.join(process.cwd(), "public", "studio-assets");
@@ -1595,6 +1579,52 @@ function ensureStudioOutputDir() {
   return dir;
 }
 
+function getActiveGeminiApiKey() {
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+  if (!key) throw new Error("Missing GEMINI_API_KEY environment variable.");
+  return key;
+}
+
+function extractInlineMediaFromInteraction(data) {
+  const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
+  for (const out of outputs) {
+    if (out?.data && out?.mime_type) {
+      return { base64: out.data, mimeType: out.mime_type, uri: out.uri || null };
+    }
+    const parts = Array.isArray(out?.content?.parts) ? out.content.parts : Array.isArray(out?.parts) ? out.parts : [];
+    for (const p of parts) {
+      const inline = p.inlineData || p.inline_data;
+      if (inline?.data) {
+        return { base64: inline.data, mimeType: inline.mimeType || inline.mime_type || "application/octet-stream", uri: null };
+      }
+    }
+  }
+  return null;
+}
+
+async function saveMediaToGalleryIfAvailable({ type, title, prompt, aspectRatio, modelUsed, mimeType, buffer }) {
+  try {
+    const mongoose = require("mongoose");
+    const TinaCreativeAsset = mongoose.models && mongoose.models.TinaCreativeAsset;
+    if (TinaCreativeAsset && buffer) {
+      const ext = mimeType.includes("mp4") ? ".mp4" : mimeType.includes("wav") || mimeType.includes("mp3") ? ".wav" : ".png";
+      await TinaCreativeAsset.create({
+        type,
+        title: title.slice(0, 120),
+        prompt,
+        aspectRatio,
+        modelUsed,
+        status: "READY",
+        mimeType,
+        ext,
+        sizeBytes: buffer.length,
+        mediaData: buffer,
+        createdBy: "tina",
+      });
+    }
+  } catch (_) {}
+}
+
 registerTool({
   name: "generate_promo_graphic",
   category: "studio",
@@ -1602,13 +1632,13 @@ registerTool({
   declaration: {
     name: "generate_promo_graphic",
     description:
-      "Generates a warm-luxury boutique skincare promotional image (for Instagram, TikTok, or homepage banners) using Imagen / Gemini image generation and saves it in public/studio-assets/.",
+      "Generates a Royal Plum & Champagne Gold luxury boutique skincare promotional image using Gemini Nano Banana 3 and saves it to public/studio-assets/ and Ad Gallery.",
     parameters: {
       type: "OBJECT",
       properties: {
         prompt: {
           type: "STRING",
-          description: "Detailed visual direction (lighting, warm champagne/ivory luxury aesthetic, product bottle, botanicals).",
+          description: "Detailed visual direction (lighting, Royal Plum #230A36 & Champagne Gold #E6C27A luxury aesthetic, product bottle, botanicals).",
         },
         aspectRatio: {
           type: "STRING",
@@ -1626,37 +1656,49 @@ registerTool({
       ? args.aspectRatio
       : "1:1";
     const styledPrompt =
-      "Editorial warm-luxury skincare photography for Susan's Beauty Consulting. " +
-      "Soft golden-hour lighting, warm ivory marble and brushed champagne gold accents, clean clinical elegance. " +
+      "Editorial luxury skincare photography for Susan's Beauty Consulting. " +
+      "Rich Royal Plum (#230A36) and brushed Champagne Gold (#E6C27A) accents, soft studio lighting, clean clinical elegance, aspect ratio " + aspectRatio + ". " +
       rawPrompt;
 
-    const ai = (context && context.ai) || getGenAIClient();
+    const apiKey = getActiveGeminiApiKey();
     const outDir = ensureStudioOutputDir();
     const fileName = "promo_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6) + ".png";
     const outPath = path.join(outDir, fileName);
 
     let base64Image = null;
-    let modelUsed = "imagen-3.0-generate-002";
+    let modelUsed = "gemini-nano-banana-3";
 
+    // Primary: Interactions API with gemini-nano-banana-3
     try {
-      const imgResp = await ai.models.generateImages({
-        model: "imagen-3.0-generate-002",
-        prompt: styledPrompt,
-        config: { numberOfImages: 1, aspectRatio, outputMimeType: "image/png" },
+      const resp = await fetch(`${GEMINI_API_BASE}/interactions`, {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: modelUsed,
+          input: styledPrompt,
+          generation_config: {
+            response_modalities: ["IMAGE"],
+          },
+        }),
       });
-      const first = imgResp && imgResp.generatedImages && imgResp.generatedImages[0];
-      if (first && first.image && first.image.imageBytes) {
-        base64Image = first.image.imageBytes;
+      const data = await resp.json();
+      if (resp.ok) {
+        const media = extractInlineMediaFromInteraction(data);
+        if (media?.base64) base64Image = media.base64;
       }
-    } catch (_) {
-      // Fallback to Gemini native image generation if Imagen endpoint is unavailable
-    }
+    } catch (_) {}
 
+    // Secondary fallback via @google/genai SDK
     if (!base64Image) {
-      modelUsed = "gemini-2.5-flash-image";
+      modelUsed = "gemini-3.1-flash-image";
+      const ai = (context && context.ai) || getGenAIClient();
       const resp = await ai.models.generateContent({
         model: modelUsed,
         contents: [{ role: "user", parts: [{ text: styledPrompt }] }],
+        config: { responseModalities: ["IMAGE"] },
       });
       const parts = (resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts) || [];
       const inline = parts.find((p) => p.inlineData && p.inlineData.data);
@@ -1666,10 +1708,21 @@ registerTool({
     }
 
     if (!base64Image) {
-      throw new Error("Image model did not return binary image data. Check GEMINI_API_KEY permissions.");
+      throw new Error("Image model did not return binary image data. Verify GEMINI_API_KEY billing tier in Google AI Studio.");
     }
 
-    fs.writeFileSync(outPath, Buffer.from(base64Image, "base64"));
+    const buf = Buffer.from(base64Image, "base64");
+    fs.writeFileSync(outPath, buf);
+    await saveMediaToGalleryIfAvailable({
+      type: "image",
+      title: rawPrompt.slice(0, 60),
+      prompt: styledPrompt,
+      aspectRatio,
+      modelUsed,
+      mimeType: "image/png",
+      buffer: buf,
+    });
+
     return {
       generated: true,
       modelUsed,
@@ -1687,11 +1740,11 @@ registerTool({
   declaration: {
     name: "generate_voiceover_audio",
     description:
-      "Generates warm, refined boutique voiceover narration or ad-spot audio via Gemini native audio output and saves it to public/studio-assets/.",
+      "Generates warm, refined boutique voiceover narration, jingle, or ad-spot audio via Gemini native audio output and saves it to public/studio-assets/.",
     parameters: {
       type: "OBJECT",
       properties: {
-        script: { type: "STRING", description: "Voiceover script text to narrate." },
+        script: { type: "STRING", description: "Voiceover script or jingle lyrics to perform." },
         voiceName: { type: "STRING", description: "Optional voice preset (e.g., Aoede, Kore, Puck, Charon; defaults to Aoede)." },
       },
       required: ["script"],
@@ -1708,8 +1761,8 @@ registerTool({
     const outPath = path.join(outDir, fileName);
 
     const resp = await ai.models.generateContent({
-      model: "gemini-2.5-flash-preview-tts",
-      contents: [{ role: "user", parts: [{ text: "Read this luxury skincare boutique narration warmly and naturally:\n\n" + script }] }],
+      model: MODEL_CASCADE[0],
+      contents: [{ role: "user", parts: [{ text: "Read or perform this luxury skincare boutique narration warmly and naturally:\n\n" + script }] }],
       config: {
         responseModalities: ["AUDIO"],
         speechConfig: {
@@ -1723,10 +1776,21 @@ registerTool({
     const parts = (resp && resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts) || [];
     const audioPart = parts.find((p) => p.inlineData && p.inlineData.data);
     if (!audioPart) {
-      throw new Error("TTS audio data was not returned by Gemini audio model.");
+      throw new Error("Audio data was not returned by Gemini audio model.");
     }
 
-    fs.writeFileSync(outPath, Buffer.from(audioPart.inlineData.data, "base64"));
+    const buf = Buffer.from(audioPart.inlineData.data, "base64");
+    fs.writeFileSync(outPath, buf);
+    await saveMediaToGalleryIfAvailable({
+      type: "audio",
+      title: script.slice(0, 60),
+      prompt: script,
+      aspectRatio: "1:1",
+      modelUsed: MODEL_CASCADE[0],
+      mimeType: "audio/wav",
+      buffer: buf,
+    });
+
     return {
       generated: true,
       voiceName,
@@ -1743,7 +1807,7 @@ registerTool({
   declaration: {
     name: "start_veo_ad_video_job",
     description:
-      "Starts a non-blocking background Veo video ad generation job and returns a jobId immediately so Tina's chat UI stays responsive while rendering.",
+      "Starts a non-blocking background commercial video generation job using Gemini Omni 1.2 Flash (/v1beta/interactions) and returns a jobId immediately.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -1753,52 +1817,90 @@ registerTool({
       required: ["prompt"],
     },
   },
-  handler: async (args, context) => {
+  handler: async (args) => {
     const prompt = String(args.prompt || "").trim();
     if (!prompt) throw new Error("Provide a video prompt for start_veo_ad_video_job.");
 
     const aspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
     const job = createAsyncJob("veo_video_ad", { prompt, aspectRatio });
-    const ai = (context && context.ai) || getGenAIClient();
+    const apiKey = getActiveGeminiApiKey();
     const outDir = ensureStudioOutputDir();
 
     setImmediate(async () => {
       try {
         updateAsyncJob(job.id, { status: "running", progress: 25 });
-        let operation = await ai.models.generateVideos({
-          model: "veo-2.0-generate-001",
-          prompt: "Warm-luxury clinical skincare commercial for Susan's Beauty Consulting. " + prompt,
-          config: { aspectRatio, personGeneration: "allow_adult" },
+        const fullPrompt =
+          "Luxury clinical skincare commercial for Susan's Beauty Consulting, Royal Plum and Champagne Gold aesthetic, aspect ratio " +
+          aspectRatio +
+          ". " +
+          prompt;
+
+        const resp = await fetch(`${GEMINI_API_BASE}/interactions`, {
+          method: "POST",
+          headers: {
+            "x-goog-api-key": apiKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "gemini-omni-1.2-flash",
+            input: fullPrompt,
+            generation_config: {
+              response_modalities: ["VIDEO"],
+            },
+          }),
         });
 
-        let polls = 0;
-        while (operation && !operation.done && polls < 24) {
-          await new Promise((r) => setTimeout(r, 5000));
-          polls += 1;
-          updateAsyncJob(job.id, { progress: Math.min(25 + polls * 3, 90) });
-          operation = await ai.operations.getVideosOperation({ operation });
+        const data = await resp.json();
+        if (!resp.ok) {
+          const errDetail = data?.error?.message || `HTTP ${resp.status}`;
+          updateAsyncJob(job.id, {
+            status: "failed",
+            error: `Gemini Omni Video API error (${resp.status}): ${errDetail}`,
+          });
+          return;
         }
 
-        const genVideo = operation && operation.response && operation.response.generatedVideos && operation.response.generatedVideos[0];
-        if (genVideo && genVideo.video) {
-          const fileName = "veo_ad_" + Date.now() + ".mp4";
+        updateAsyncJob(job.id, { progress: 75 });
+        const media = extractInlineMediaFromInteraction(data);
+
+        if (media?.base64) {
+          const fileName = "commercial_ad_" + Date.now() + ".mp4";
           const outPath = path.join(outDir, fileName);
-          if (typeof ai.files?.download === "function") {
-            await ai.files.download({ file: genVideo.video, downloadPath: outPath });
-          }
+          const buf = Buffer.from(media.base64, "base64");
+          fs.writeFileSync(outPath, buf);
+
+          await saveMediaToGalleryIfAvailable({
+            type: "video",
+            title: prompt.slice(0, 60),
+            prompt: fullPrompt,
+            aspectRatio,
+            modelUsed: "gemini-omni-1.2-flash",
+            mimeType: media.mimeType || "video/mp4",
+            buffer: buf,
+          });
+
           updateAsyncJob(job.id, {
             status: "completed",
             progress: 100,
             result: {
               publicUrl: "/studio-assets/" + fileName,
               filePath: "public/studio-assets/" + fileName,
-              videoUri: genVideo.video.uri || null,
+              modelUsed: "gemini-omni-1.2-flash",
+            },
+          });
+        } else if (media?.uri) {
+          updateAsyncJob(job.id, {
+            status: "completed",
+            progress: 100,
+            result: {
+              videoUri: media.uri,
+              modelUsed: "gemini-omni-1.2-flash",
             },
           });
         } else {
           updateAsyncJob(job.id, {
             status: "failed",
-            error: "Veo operation finished without a downloadable video asset.",
+            error: "Gemini Omni completed without returning video bytes or URI.",
           });
         }
       } catch (err) {
@@ -1814,7 +1916,8 @@ registerTool({
       jobId: job.id,
       status: job.status,
       aspectRatio,
-      message: "Veo video render started in background. Poll check_studio_job_status with jobId to retrieve the MP4 link.",
+      modelUsed: "gemini-omni-1.2-flash",
+      message: "Commercial video render started via Gemini Omni 1.2 Flash. Poll check_studio_job_status with jobId to retrieve the MP4 link.",
     };
   },
 });
@@ -1952,14 +2055,13 @@ registerTool({
       dbPromos = docs.map((p) => ({
         id: String(p._id),
         code: String(p.code || p.name || "").toUpperCase(),
-        discountType: p.discountType || p.type || (p.percentOff ? "percentage" : "private_vip_single_use"),
-        percentOff: Number(p.percentOff || p.discountPercent || 0),
-        maxUses: p.maxUses ?? p.usageLimit ?? 1,
-        usedCount: Number(p.usedCount ?? p.timesUsed ?? 0),
-        isPrivateSingleUse: Boolean(p.isPrivateSingleUse ?? /^(FREE10|VIPFREE10|VIP)/i.test(p.code || "")),
-        excludesBoxAndCreditMatch: Boolean(p.excludesBoxAndCreditMatch ?? /^(FREE10|VIPFREE10|VIP)/i.test(p.code || "")),
-        stackableWithStoreCredit: Boolean(p.stackableWithStoreCredit ?? false),
-        active: p.active !== false,
+        tier: p.tier || "Any",
+        creditAmount: Number(p.creditAmount || 0),
+        lockedPrice: Number(p.lockedPrice || 0),
+        includesMysteryBox: Boolean(p.includesMysteryBox),
+        maxUses: p.maxUses ?? 1,
+        currentUses: Number(p.currentUses ?? p.usedCount ?? 0),
+        isActive: p.isActive !== false && p.active !== false,
       }));
     }
 
@@ -1974,9 +2076,9 @@ registerTool({
 
     return {
       founding50Tiers: [
-        { name: "Essential Glow", monthlyUsd: 20, trialDays: 14, storeCreditUsd: 20, monthlyBoxItems: 5, unlockRule: "Credits & 5-product box unlock after full payment" },
-        { name: "Luminary", monthlyUsd: 40, trialDays: 14, storeCreditUsd: 40, monthlyBoxItems: 5, unlockRule: "Credits & 5-product box unlock after full payment" },
-        { name: "Radiance", monthlyUsd: 100, trialDays: 14, storeCreditUsd: 100, monthlyBoxItems: 5, unlockRule: "Credits & 5-product box unlock after full payment" },
+        { name: "Essential Glow", monthlyUsd: 19, trialDays: 14, storeCreditUsd: 0, unlockRule: "10% Boutique discount + 1 AI scan/mo" },
+        { name: "Luminary", monthlyUsd: 49, trialDays: 14, storeCreditUsd: 49, monthlyBoxItems: 3, unlockRule: "Credits & 3-product box unlock after full payment" },
+        { name: "Radiance", monthlyUsd: 119, trialDays: 14, storeCreditUsd: 119, monthlyBoxItems: 5, unlockRule: "Credits & 5-product box unlock after full payment" },
       ],
       vipPassGovernance: {
         totalStrategicSpots: 10,
@@ -2000,14 +2102,15 @@ registerTool({
   declaration: {
     name: "upsert_promo_code",
     description:
-      "Creates or updates a promo code or private single-use VIP pass (maxUses=1, non-public, excludes monthly box & 1:1 credit match) while enforcing that percentage-off codes never stack with store credits. Requires admin confirmation.",
+      "Creates or updates a promo code or private single-use VIP pass (maxUses=1, non-public, excludes monthly box & 1:1 credit match). Requires admin confirmation.",
     parameters: {
       type: "OBJECT",
       properties: {
         code: { type: "STRING", description: "Unique promo or single-use VIP code string (e.g., VIP-SUSAN-01)." },
-        isVipSingleUsePass: { type: "BOOLEAN", description: "True if this is one of Susan's 10 private single-use VIP passes (locks maxUses to 1 and marks non-public)." },
-        recipientNote: { type: "STRING", description: "Optional internal admin note on who Susan gave this single-use VIP code to." },
-        percentOff: { type: "NUMBER", description: "Percentage discount (0 to 50). Always 0 for VIP passes." },
+        tier: { type: "STRING", description: "Luminary, Radiance, or Any (defaults to Any)." },
+        isVipSingleUsePass: { type: "BOOLEAN", description: "True if this is one of Susan's 10 private single-use VIP passes (locks maxUses to 1 and excludes box/credit match)." },
+        creditAmount: { type: "NUMBER", description: "Store credit match USD (forced to 0 for private VIP passes)." },
+        lockedPrice: { type: "NUMBER", description: "Locked monthly price USD (e.g., 49 or 119)." },
         maxUses: { type: "NUMBER", description: "Maximum redemptions (forced to 1 for VIP single-use passes)." },
         active: { type: "BOOLEAN", description: "Whether the code is active (defaults to true)." },
         confirmed: { type: "BOOLEAN", description: "Must be true after explicit admin approval." },
@@ -2020,22 +2123,20 @@ registerTool({
     if (!cleanCode) throw new Error("Promo code string is required.");
 
     const isVipPass = Boolean(args.isVipSingleUsePass) || /^(FREE10|VIPFREE10|VIP)/i.test(cleanCode);
-    const percentOff = isVipPass ? 0 : Math.min(Math.max(Number(args.percentOff) || 0, 0), 80);
+    const tier = ["Luminary", "Radiance", "Any"].includes(args.tier) ? args.tier : "Any";
+    const creditAmount = isVipPass ? 0 : Math.max(0, Number(args.creditAmount) || 0);
+    const lockedPrice = Math.max(0, Number(args.lockedPrice) || (tier === "Radiance" ? 119 : 49));
     const maxUses = isVipPass ? 1 : (typeof args.maxUses === "number" ? Math.max(1, Math.floor(args.maxUses)) : 1);
-    const active = args.active !== false;
+    const isActive = args.active !== false;
 
     const record = {
       code: cleanCode,
-      discountType: isVipPass ? "private_vip_single_use" : "percentage",
-      percentOff,
+      tier,
+      creditAmount,
+      lockedPrice,
+      includesMysteryBox: false,
       maxUses,
-      isPrivateSingleUse: isVipPass,
-      publiclyVisible: !isVipPass,
-      recipientNote: args.recipientNote ? String(args.recipientNote).trim() : "",
-      excludesBoxAndCreditMatch: isVipPass,
-      stackableWithStoreCredit: false,
-      active,
-      updatedAt: new Date().toISOString(),
+      isActive,
     };
 
     const PromoModel = resolveAdminPromoModel(context);
@@ -2043,8 +2144,8 @@ registerTool({
     if (PromoModel) {
       await PromoModel.findOneAndUpdate(
         { code: cleanCode },
-        { $set: record, $setOnInsert: { createdAt: new Date(), usedCount: 0 } },
-        { upsert: true, new: true }
+        { $set: record, $setOnInsert: { createdAt: new Date(), currentUses: 0 } },
+        { upsert: true, returnDocument: "after" }
       );
       savedToMongo = true;
     }
@@ -2062,7 +2163,7 @@ registerTool({
     if (idx !== -1) {
       list[idx] = { ...list[idx], ...record };
     } else {
-      list.unshift({ ...record, usedCount: 0, createdAt: new Date().toISOString() });
+      list.unshift({ ...record, currentUses: 0, createdAt: new Date().toISOString() });
     }
     fs.writeFileSync(localPromoFile, JSON.stringify(list, null, 2), "utf8");
 
@@ -2075,8 +2176,6 @@ registerTool({
 });
 // [TINA_PROMO_AUDIT_END]
 
-// [TINA_TOOLS_HOOK]
-
 // ============================================================================
 // 3. Gemini Client & Fallback Execution
 // ============================================================================
@@ -2084,7 +2183,7 @@ let cachedAiClient = null;
 
 function getGenAIClient() {
   if (cachedAiClient) return cachedAiClient;
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
   if (!apiKey) {
     throw new Error("Missing GEMINI_API_KEY environment variable.");
   }
@@ -2104,10 +2203,7 @@ async function generateWithFallback(ai, contents, config, preferredModel, onProg
       const response = await ai.models.generateContent({
         model: modelName,
         contents,
-        config: {
-          ...restConfig,
-          thinkingConfig: { thinkingLevel: _thinkingLevel || "minimal" },
-        },
+        config: restConfig,
       });
       return { response, modelUsed: modelName };
     } catch (err) {
@@ -2277,4 +2373,15 @@ async function runTinaAdminAgent({
   };
 }
 
-module.exports = { MODEL_CASCADE, toolRegistry, registerTool, getCache, setCache, clearCachePrefix, createAsyncJob, updateAsyncJob, getAsyncJob, runTinaAdminAgent };
+module.exports = {
+  MODEL_CASCADE,
+  toolRegistry,
+  registerTool,
+  getCache,
+  setCache,
+  clearCachePrefix,
+  createAsyncJob,
+  updateAsyncJob,
+  getAsyncJob,
+  runTinaAdminAgent,
+};
