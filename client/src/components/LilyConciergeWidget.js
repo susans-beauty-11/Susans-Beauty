@@ -7,7 +7,22 @@ const STARTER_CHIPS = [
   'Book a 1-on-1 consult with Susan',
 ];
 
-export default function LilyConciergeWidget() {
+export default function LilyConciergeWidget({ isPayingCustomer: explicitPaidProp = null }) {
+  const isPayingCustomer = (() => {
+    if (typeof explicitPaidProp === "boolean") return explicitPaidProp;
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return false;
+      const raw = localStorage.getItem("authUser");
+      if (!raw) return false;
+      const u = JSON.parse(raw);
+      const role = String(u.role || "").toLowerCase();
+      const tier = String(u.membershipTier || "basic").toLowerCase();
+      return role === "admin" || role === "staff" || Boolean(u.isFoundingMember) || ["essential", "luminary", "radiance", "admin"].includes(tier);
+    } catch (_) {
+      return false;
+    }
+  })();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
@@ -42,9 +57,10 @@ export default function LilyConciergeWidget() {
     setLoading(true);
 
     try {
+      const authToken = localStorage.getItem('token') || '';
       const resp = await fetch("/api/concierge/lily/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(authToken ? { Authorization: "Bearer " + authToken } : {}) },
         body: JSON.stringify({
           message: trimmed,
           history: nextHistory.slice(-6),
@@ -69,6 +85,8 @@ export default function LilyConciergeWidget() {
       setLoading(false);
     }
   }
+
+  if (!isPayingCustomer) return null;
 
   return (
     <div style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 9999, fontFamily: 'system-ui, -apple-system, sans-serif' }}>

@@ -20718,6 +20718,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
+      payment_method_collection: 'always',
       payment_method_types: ['card'],
       line_items: [lineItem],
       ...(resolvedCustomerEmail ? { customer_email: resolvedCustomerEmail } : {}),
@@ -20725,6 +20726,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
       billing_address_collection: 'auto',
       metadata: sharedMetadata,
       subscription_data: {
+        trial_period_days: 14,
         metadata: sharedMetadata
       },
       success_url: `${clientOrigin}/?success=true&tier=${tierConfig.id}&session_id={CHECKOUT_SESSION_ID}`,
@@ -23606,7 +23608,7 @@ const executeLilyEscalationToSusanAndOdie = async ({
 };
 
 // GET /api/lily/history — Returns the customer's conversation history with Lily (plus any replies from Susan & Tina)
-app.get('/api/lily/history', async (req, res) => {
+app.get('/api/lily/history', requirePayingCustomerForLily, async (req, res) => {
   try {
     const user = await resolveOptionalUserFromReq(req);
     const sessionId = String(req.query.sessionId || '').trim();
@@ -23625,7 +23627,7 @@ app.get('/api/lily/history', async (req, res) => {
 });
 
 // DELETE /api/lily/history — Clears the customer's conversation history with Lily
-app.delete('/api/lily/history', async (req, res) => {
+app.delete('/api/lily/history', requirePayingCustomerForLily, async (req, res) => {
   try {
     const user = await resolveOptionalUserFromReq(req);
     const sessionId = String(req.query.sessionId || req.body?.sessionId || '').trim();
@@ -23705,7 +23707,7 @@ app.post('/api/admin/lily-tickets/:id/reply', authenticateToken, requireAdmin, a
 });
 
 // POST /api/lily/chat — Customer-facing Gemini AI Concierge & Help Desk
-app.post('/api/lily/chat', async (req, res) => {
+app.post('/api/lily/chat', requirePayingCustomerForLily, async (req, res) => {
   try {
     const { message, sessionId = '' } = req.body || {};
     if (!message || !String(message).trim()) {
@@ -26848,6 +26850,53 @@ app.get("/api/admin/tina/jobs/:id", verifyTinaAdminAccess, (req, res) => {
 // [TINA_ADMIN_ROUTES_END]
 
 
+// [LILY_PAYING_ONLY_GUARD_START]
+async function requirePayingCustomerForLily(req, res, next) {
+  try {
+    const user = await resolveOptionalUserFromReq(req);
+    if (!user) {
+      return res.status(401).json({
+        error: "PAYING_MEMBER_REQUIRED",
+        requiresUpgrade: true,
+        message: "Lily is an exclusive concierge reserved for paying members of Susan's Beauty Consulting. Please sign in with an active paid membership.",
+      });
+    }
+
+    const role = String(user.role || "").toLowerCase().trim();
+    const tier = String(user.membershipTier || "basic").toLowerCase().trim();
+    const subStatus = String(user.billingInfo?.subscriptionStatus || user.status || "").toLowerCase().trim();
+    const hasPaidTier = ["essential", "luminary", "radiance", "admin"].includes(tier);
+    const hasActiveStripeSub = Boolean(user.stripeSubscriptionId || user.billingInfo?.stripeSubscriptionId) && ["active", "trialing", ""].includes(subStatus);
+    const isPrivileged = role === "admin" || role === "staff" || Boolean(user.isFoundingMember) || Boolean(user.aiBeautyRitualConsultation);
+
+    let hasPaidOrder = false;
+    if (!isPrivileged && !hasPaidTier && !hasActiveStripeSub && typeof Order !== "undefined") {
+      const cleanEmail = typeof normalizeEmail === "function" ? normalizeEmail(user.email) : String(user.email || "").toLowerCase().trim();
+      const paidOrderCount = await Order.countDocuments({
+        $and: [
+          { $or: [{ userId: user._id }, ...(cleanEmail ? [{ customerEmail: cleanEmail }] : [])] },
+          { status: { $nin: ["Pending", "Cancelled", "CANCELLED", "Refunded", "REFUNDED"] } },
+        ],
+      }).catch(() => 0);
+      hasPaidOrder = paidOrderCount > 0;
+    }
+
+    if (!isPrivileged && !hasPaidTier && !hasActiveStripeSub && !hasPaidOrder) {
+      return res.status(402).json({
+        error: "PAYING_MEMBER_REQUIRED",
+        requiresUpgrade: true,
+        currentTier: tier || "basic",
+        message: "Lily is reserved exclusively for paying customers and active members (Essential Glow, Luminary, or Radiance). Upgrade your membership to unlock Lily!",
+      });
+    }
+
+    req.user = user;
+    return next();
+  } catch (err) {
+    return res.status(500).json({ error: "Unable to verify membership status for Lily." });
+  }
+}
+// [LILY_PAYING_ONLY_GUARD_END]
 // [LILY_PUBLIC_ROUTES_START]
 // ============================================================================
 // Lily Public Storefront AI Beauty Concierge Endpoint (/api/concierge/lily/chat)
@@ -26871,7 +26920,7 @@ function checkLilyPublicRateLimit(req, res, next) {
   return next();
 }
 
-app.post("/api/concierge/lily/chat", checkLilyPublicRateLimit, async (req, res) => {
+app.post("/api/concierge/lily/chat", checkLilyPublicRateLimit, requirePayingCustomerForLily, async (req, res) => {
   try {
     const { message, history, imageBase64, imageMimeType } = req.body || {};
     if (!message || !String(message).trim()) {
