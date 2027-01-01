@@ -11086,12 +11086,21 @@ const getGeminiClient = () => {
     throw new Error("Missing '@google/genai' package on server. Run: npm install @google/genai");
   }
 
-  const rawKey = cleanEnv(process.env.GEMINI_API_KEY);
-  if (!rawKey) {
-    throw new Error('GEMINI_API_KEY is missing or empty in server .env file.');
+  const apiKey = cleanEnv(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+  if (!apiKey) {
+    throw new Error('Missing GEMINI_API_KEY environment variable.');
   }
 
-  return { ai: new GoogleGenAI({ apiKey: rawKey }), Type, model: GEMINI_MODEL };
+  const ai = new GoogleGenAI({ apiKey });
+  const model = cleanEnv(process.env.GEMINI_MODEL) || 'gemini-3.8-flash';
+  return {
+    ai,
+    Type,
+    model,
+    models: ai.models,
+    interactions: ai.interactions,
+    files: ai.files
+  };
 };
 
 // ---------------- TINA PHASE 7: COLD EMAIL OUTREACH ENGINE (THROTTLED IONOS + AUTO-STOP ON REPLY) ---------------- //
@@ -11849,7 +11858,7 @@ const runTinaDesignProductLabelAndPackaging = async ({
 
   // Attempt A: Imagen 3 (when no reference image requires multimodal composition)
   if (!refImagePart) {
-    for (const imgModel of ['imagen-3.0-generate-002', 'imagen-4.0-generate-001']) {
+    for (const imgModel of ["gemini-nano-banana-3", 'imagen-4.0-generate-001']) {
       try {
         const imgRes = await aiClient.models.generateImages({
           model: imgModel,
@@ -12198,34 +12207,80 @@ const runTinaGenerateAdImage = async ({ prompt = '', title = '', productName = '
     }
   }
 
-  // Attempt A: Imagen 3 (when no reference image requires multimodal editing)
+  // Attempt A: Gemini Interactions image generation (when no reference image requires multimodal editing)
   if (!refImagePart) {
-    const imagenModels = ['imagen-3.0-generate-002', 'imagen-4.0-generate-001'];
-    for (const imgModel of imagenModels) {
+    const activeGeminiKey = cleanEnv(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || apiKey || '');
+    if (!activeGeminiKey) {
+      throw new Error('GEMINI_API_KEY is missing in environment variables.');
+    }
+
+    const imageModels = ['gemini-nano-banana-3', 'gemini-3.1-flash-image'];
+    let imageBase64 = '';
+    let interactionImageMime = 'image/png';
+
+    for (const imgModel of imageModels) {
       try {
-        const imgRes = await aiClient.models.generateImages({
-          model: imgModel,
-          prompt: fullImagePrompt,
-          config: {
-            numberOfImages: 1,
-            aspectRatio: safeRatio,
-            outputMimeType: 'image/png'
-          }
+        const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': activeGeminiKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: imgModel,
+            input: `${fullImagePrompt} (Aspect ratio: ${safeRatio})`,
+            store: false
+          })
         });
-        const b64 = imgRes?.generatedImages?.[0]?.image?.imageBytes;
-        if (b64) {
-          imageBuffer = Buffer.from(b64, 'base64');
-          imageMime = 'image/png';
-          modelUsed = imgModel;
-          break;
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          lastErrMsg = `${imgModel} (${resp.status}): ${data?.error?.message || resp.statusText}`;
+          console.error('Gemini Image API Error:', lastErrMsg);
+          continue;
         }
+
+        const candidates = [
+          ...(Array.isArray(data?.steps) ? data.steps : []),
+          ...(Array.isArray(data?.outputs) ? data.outputs : [])
+        ];
+
+        for (const entry of candidates) {
+          const contentList = Array.isArray(entry?.content)
+            ? entry.content
+            : Array.isArray(entry?.content?.parts)
+              ? entry.content.parts
+              : Array.isArray(entry?.parts)
+                ? entry.parts
+                : [entry];
+
+          const imgPart = contentList.find((item) => {
+            const mime = item?.mime_type || item?.mimeType || item?.inlineData?.mimeType || item?.inline_data?.mime_type || '';
+            return String(mime).includes('image') && (item?.data || item?.inlineData?.data || item?.inline_data?.data);
+          });
+
+          if (imgPart) {
+            imageBase64 = imgPart.data || imgPart.inlineData?.data || imgPart.inline_data?.data || '';
+            interactionImageMime = imgPart.mime_type || imgPart.mimeType || imgPart.inlineData?.mimeType || imgPart.inline_data?.mime_type || 'image/png';
+            modelUsed = imgModel;
+            break;
+          }
+        }
+
+        if (imageBase64) break;
+        lastErrMsg = `${imgModel}: Response contained no inline image bytes.`;
       } catch (e) {
-        lastErrMsg = e?.message || String(e);
+        lastErrMsg = `${imgModel}: ${e?.message || String(e)}`;
       }
+    }
+
+    if (imageBase64) {
+      imageBuffer = Buffer.from(imageBase64, 'base64');
+      imageMime = interactionImageMime;
     }
   }
 
-  // Attempt B: Gemini Native Image Generation (also supports reference product photo / logo)
+  // Fallback: Gemini Native Image Generation (also supports reference product photo / logo)
   if (!imageBuffer) {
     const geminiImageModels = ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image'];
     for (const gModel of geminiImageModels) {
@@ -12381,7 +12436,7 @@ const pollVeoVideoOperationInBackground = async (creativeId, initialOperation, v
   }
 };
 
-// 2. VIDEO AD GENERATOR (Google Veo Async Long-Running Job)
+// 2. VIDEO AD GENERATOR (Gemini Interactions API)
 const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '', platform = 'TikTok / Reels', aspectRatio = '9:16' } = {}, req = null) => {
   const apiKey = getTinaGeminiApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
@@ -12407,28 +12462,10 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
   } catch (e) {}
 
   const resolvedTitle = String(title || `${platform} Video Ad: ${productName || cleanPrompt.slice(0, 38)}`).trim();
-  let operation = null;
-  let modelUsed = '';
-  let startErr = '';
+  const activeGeminiKey = cleanEnv(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || apiKey || '');
 
-  const veoModels = ['veo-2.0-generate-001', 'veo-3.0-generate-001'];
-  for (const vModel of veoModels) {
-    try {
-      operation = await veoClient.models.generateVideos({
-        model: vModel,
-        prompt: fullVideoPrompt,
-        config: {
-          aspectRatio: safeRatio,
-          numberOfVideos: 1
-        }
-      });
-      if (operation) {
-        modelUsed = vModel;
-        break;
-      }
-    } catch (e) {
-      startErr = e?.message || String(e);
-    }
+  if (!activeGeminiKey) {
+    throw new Error('GEMINI_API_KEY is missing in environment variables.');
   }
 
   const savedDoc = await TinaCreativeAsset.create({
@@ -12437,29 +12474,120 @@ const runTinaGenerateAdVideo = async ({ prompt = '', title = '', productName = '
     prompt: cleanPrompt,
     platform,
     aspectRatio: safeRatio,
-    modelUsed: modelUsed || 'veo-unavailable',
-    status: operation ? 'GENERATING' : 'FAILED',
-    errorMessage: operation ? '' : 'Google Veo video generation encountered an authorization notice. Swapped to production storyboard and scene keyframes while Tier 1 quota propagates.',
+    modelUsed: 'gemini-omni-1.2-flash',
+    status: 'GENERATING',
+    errorMessage: '',
     mimeType: 'video/mp4',
     ext: '.mp4',
     sizeBytes: 0,
     mediaData: null,
-    externalOperationName: String(operation?.name || ''),
+    externalOperationName: '',
     adCaption,
     hashtags,
     productName: String(productName || '').trim()
   });
 
-  if (operation) {
-    setImmediate(() => {
-      pollVeoVideoOperationInBackground(savedDoc._id, operation, veoClient, apiKey);
-    });
-  }
+  setImmediate(async () => {
+    try {
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': activeGeminiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'gemini-omni-1.2-flash',
+          input: `${fullVideoPrompt} (Aspect ratio: ${safeRatio})`,
+          response_format: [{ type: 'video' }]
+        })
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const rawReason = data?.error?.message || `HTTP ${resp.status}`;
+        console.error('Gemini Omni Video API Error:', resp.status, JSON.stringify(data));
+        await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+          $set: {
+            status: 'FAILED',
+            errorMessage: `Gemini Omni Video (${resp.status}): ${rawReason}`,
+            updatedAt: new Date()
+          }
+        });
+        return;
+      }
+
+      let videoBase64 = '';
+      let videoMime = 'video/mp4';
+      const candidates = [
+        ...(Array.isArray(data?.steps) ? data.steps : []),
+        ...(Array.isArray(data?.outputs) ? data.outputs : [])
+      ];
+
+      for (const entry of candidates) {
+        const contentList = Array.isArray(entry?.content)
+          ? entry.content
+          : Array.isArray(entry?.content?.parts)
+            ? entry.content.parts
+            : Array.isArray(entry?.parts)
+              ? entry.parts
+              : [entry];
+
+        const vidItem = contentList.find((item) => {
+          const mime = item?.mime_type || item?.mimeType || item?.inlineData?.mimeType || item?.inline_data?.mime_type || '';
+          return String(mime).includes('video') && (item?.data || item?.inlineData?.data || item?.inline_data?.data);
+        });
+
+        if (vidItem) {
+          videoBase64 = vidItem.data || vidItem.inlineData?.data || vidItem.inline_data?.data || '';
+          videoMime = vidItem.mime_type || vidItem.mimeType || vidItem.inlineData?.mimeType || vidItem.inline_data?.mime_type || 'video/mp4';
+          break;
+        }
+      }
+
+      if (!videoBase64) {
+        console.error('Gemini Omni returned no inline video bytes:', JSON.stringify(data).slice(0, 500));
+        await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+          $set: {
+            status: 'FAILED',
+            externalOperationName: String(data?.id || ''),
+            errorMessage: 'Gemini Omni finished without inline MP4 data. Check Render logs for response structure.',
+            updatedAt: new Date()
+          }
+        });
+        return;
+      }
+
+      const videoBuf = Buffer.from(videoBase64, 'base64');
+      await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+        $set: {
+          status: 'READY',
+          mimeType: videoMime,
+          sizeBytes: videoBuf.length,
+          mediaData: videoBuf,
+          externalOperationName: String(data?.id || ''),
+          errorMessage: '',
+          updatedAt: new Date()
+        }
+      });
+      console.log(`🎬 Saved Gemini Omni commercial "${resolvedTitle}" (${videoBuf.length} bytes) to Ad Gallery.`);
+    } catch (bgErr) {
+      console.error('Gemini Omni Background Render Exception:', bgErr);
+      try {
+        await TinaCreativeAsset.findByIdAndUpdate(savedDoc._id, {
+          $set: {
+            status: 'FAILED',
+            errorMessage: `Video render error: ${bgErr?.message || String(bgErr)}`,
+            updatedAt: new Date()
+          }
+        });
+      } catch (updateErr) {
+        console.error('Failed to mark Gemini Omni video render as failed:', updateErr);
+      }
+    }
+  });
 
   const card = buildTinaCreativePublicSummary(savedDoc, req);
-  const summaryText = operation
-    ? `🎬 Tina started rendering your ${platform} Video Ad "${resolvedTitle}" (${safeRatio}) with ${modelUsed}! It renders in the background (~1–2 min) and will appear live in this chat card automatically.`
-    : `⚠️ Tina wrote your ${platform} video ad caption, but Google Veo returned: ${savedDoc.errorMessage}`;
+  const summaryText = `🎬 Tina started rendering your ${platform} Video Ad "${resolvedTitle}" (${safeRatio}) with gemini-omni-1.2-flash! It renders in the background and will appear live in Ad Gallery automatically.`;
 
   return { summaryText, card };
 };
@@ -20590,6 +20718,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
+      payment_method_collection: 'always',
       payment_method_types: ['card'],
       line_items: [lineItem],
       ...(resolvedCustomerEmail ? { customer_email: resolvedCustomerEmail } : {}),
@@ -20597,6 +20726,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
       billing_address_collection: 'auto',
       metadata: sharedMetadata,
       subscription_data: {
+        trial_period_days: 14,
         metadata: sharedMetadata
       },
       success_url: `${clientOrigin}/?success=true&tier=${tierConfig.id}&session_id={CHECKOUT_SESSION_ID}`,
@@ -23478,7 +23608,7 @@ const executeLilyEscalationToSusanAndOdie = async ({
 };
 
 // GET /api/lily/history — Returns the customer's conversation history with Lily (plus any replies from Susan & Tina)
-app.get('/api/lily/history', async (req, res) => {
+app.get('/api/lily/history', requirePayingCustomerForLily, async (req, res) => {
   try {
     const user = await resolveOptionalUserFromReq(req);
     const sessionId = String(req.query.sessionId || '').trim();
@@ -23497,7 +23627,7 @@ app.get('/api/lily/history', async (req, res) => {
 });
 
 // DELETE /api/lily/history — Clears the customer's conversation history with Lily
-app.delete('/api/lily/history', async (req, res) => {
+app.delete('/api/lily/history', requirePayingCustomerForLily, async (req, res) => {
   try {
     const user = await resolveOptionalUserFromReq(req);
     const sessionId = String(req.query.sessionId || req.body?.sessionId || '').trim();
@@ -23577,7 +23707,7 @@ app.post('/api/admin/lily-tickets/:id/reply', authenticateToken, requireAdmin, a
 });
 
 // POST /api/lily/chat — Customer-facing Gemini AI Concierge & Help Desk
-app.post('/api/lily/chat', async (req, res) => {
+app.post('/api/lily/chat', requirePayingCustomerForLily, async (req, res) => {
   try {
     const { message, sessionId = '' } = req.body || {};
     if (!message || !String(message).trim()) {
@@ -26720,6 +26850,53 @@ app.get("/api/admin/tina/jobs/:id", verifyTinaAdminAccess, (req, res) => {
 // [TINA_ADMIN_ROUTES_END]
 
 
+// [LILY_PAYING_ONLY_GUARD_START]
+async function requirePayingCustomerForLily(req, res, next) {
+  try {
+    const user = await resolveOptionalUserFromReq(req);
+    if (!user) {
+      return res.status(401).json({
+        error: "PAYING_MEMBER_REQUIRED",
+        requiresUpgrade: true,
+        message: "Lily is an exclusive concierge reserved for paying members of Susan's Beauty Consulting. Please sign in with an active paid membership.",
+      });
+    }
+
+    const role = String(user.role || "").toLowerCase().trim();
+    const tier = String(user.membershipTier || "basic").toLowerCase().trim();
+    const subStatus = String(user.billingInfo?.subscriptionStatus || user.status || "").toLowerCase().trim();
+    const hasPaidTier = ["essential", "luminary", "radiance", "admin"].includes(tier);
+    const hasActiveStripeSub = Boolean(user.stripeSubscriptionId || user.billingInfo?.stripeSubscriptionId) && ["active", "trialing", ""].includes(subStatus);
+    const isPrivileged = role === "admin" || role === "staff" || Boolean(user.isFoundingMember) || Boolean(user.aiBeautyRitualConsultation);
+
+    let hasPaidOrder = false;
+    if (!isPrivileged && !hasPaidTier && !hasActiveStripeSub && typeof Order !== "undefined") {
+      const cleanEmail = typeof normalizeEmail === "function" ? normalizeEmail(user.email) : String(user.email || "").toLowerCase().trim();
+      const paidOrderCount = await Order.countDocuments({
+        $and: [
+          { $or: [{ userId: user._id }, ...(cleanEmail ? [{ customerEmail: cleanEmail }] : [])] },
+          { status: { $nin: ["Pending", "Cancelled", "CANCELLED", "Refunded", "REFUNDED"] } },
+        ],
+      }).catch(() => 0);
+      hasPaidOrder = paidOrderCount > 0;
+    }
+
+    if (!isPrivileged && !hasPaidTier && !hasActiveStripeSub && !hasPaidOrder) {
+      return res.status(402).json({
+        error: "PAYING_MEMBER_REQUIRED",
+        requiresUpgrade: true,
+        currentTier: tier || "basic",
+        message: "Lily is reserved exclusively for paying customers and active members (Essential Glow, Luminary, or Radiance). Upgrade your membership to unlock Lily!",
+      });
+    }
+
+    req.user = user;
+    return next();
+  } catch (err) {
+    return res.status(500).json({ error: "Unable to verify membership status for Lily." });
+  }
+}
+// [LILY_PAYING_ONLY_GUARD_END]
 // [LILY_PUBLIC_ROUTES_START]
 // ============================================================================
 // Lily Public Storefront AI Beauty Concierge Endpoint (/api/concierge/lily/chat)
@@ -26743,7 +26920,7 @@ function checkLilyPublicRateLimit(req, res, next) {
   return next();
 }
 
-app.post("/api/concierge/lily/chat", checkLilyPublicRateLimit, async (req, res) => {
+app.post("/api/concierge/lily/chat", checkLilyPublicRateLimit, requirePayingCustomerForLily, async (req, res) => {
   try {
     const { message, history, imageBase64, imageMimeType } = req.body || {};
     if (!message || !String(message).trim()) {

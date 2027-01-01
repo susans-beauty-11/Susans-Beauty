@@ -4,6 +4,7 @@
   "description": "Susan's Beauty Consulting platform",
   "main": "server.js",
   "scripts": {
+    "build": "npm install --prefix client && CI=false npm run build --prefix client",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build",
     "start": "node server.js",

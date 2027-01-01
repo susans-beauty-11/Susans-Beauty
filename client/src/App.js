@@ -403,8 +403,6 @@ const Founding50AndGeoAuthoritySection = ({ onClaimFoundingSpot }) => {
       .catch(() => {});
   }, []);
 
-  const remainingSpots = geoData?.founding50?.remaining ?? 49;
-  const claimedSpots = geoData?.founding50?.claimed ?? 1;
   const faqs = geoData?.faqs || DEFAULT_WINTER_GEO_FAQS;
   const article = geoData?.article;
 
@@ -5603,10 +5601,6 @@ const AdminInventory = ({ onCatalogUpdated, onOpenTestsTab, onOpenBoxesTab }) =>
     if (!editModalData || !editModalData.id) return;
     setIsSavingEdit(true);
     const token = localStorage.getItem('token');
-
-    const matchedPkg =
-      DEFAULT_CJ_PACKAGING_CHOICES.find(p => p.packagingName === editModalData.customLabelName) ||
-      DEFAULT_CJ_PACKAGING_CHOICES[0];
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/products/${editModalData.id}`, {
@@ -11948,7 +11942,7 @@ const AdminCreativeStudio = ({ onSendPromptToTina }) => {
               🎨 Creative Studio &amp; Asset Vault
             </h2>
             <span style={{ backgroundColor: '#2D0F49', color: '#E6C27A', border: '1px solid #E6C27A', borderRadius: '16px', padding: '4px 12px', fontSize: '0.78rem', fontWeight: 'bold' }}>
-              Google Imagen 3 • Veo 2.0 • Gemini Audio
+              Gemini Nano Banana 3 • Omni Video • Gemini Audio
             </span>
           </div>
           <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: '#D6C3E8', fontFamily: 'sans-serif' }}>
@@ -12024,8 +12018,8 @@ const AdminCreativeStudio = ({ onSendPromptToTina }) => {
         <div style={{ backgroundColor: '#230A36', border: '1.5px solid #E6C27A', borderRadius: '22px', padding: '28px', boxShadow: '0 6px 22px rgba(179, 139, 143, 0.12)' }}>
           <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
             {[
-              ['image', '🎨 Image Ad (Imagen 3)'],
-              ['video', '🎬 Video Commercial (Veo 2.0)'],
+              ['image', '🎨 Image Ad (Nano Banana 3)'],
+              ['video', '🎬 Video Commercial (Omni 1.2 Flash)'],
               ['audio', '🎵 Brand Jingle & Song (Gemini Audio)']
             ].map(([tKey, tLabel]) => (
               <button
@@ -12577,7 +12571,6 @@ const AdminAiAssistant = ({ onOpenOutreach = null, onProductDeleted, onExecutive
   };
   // ---------------- TINA PHASE 5: AD & CREATIVE STUDIO GALLERY & LIVE VEO POLLER ---------------- //
   const [tinaCreatives, setTinaCreatives] = useState([]);
-  const [showCreativeStudio, setShowCreativeStudio] = useState(false);
   const [creativeFilter, setCreativeFilter] = useState('all'); // 'all' | 'image' | 'video' | 'audio'
   const [copiedCreativeId, setCopiedCreativeId] = useState('');
 
@@ -12744,7 +12737,9 @@ const AdminAiAssistant = ({ onOpenOutreach = null, onProductDeleted, onExecutive
 
         {creative.status === 'FAILED' && creative.errorMessage && (
           <div style={{ backgroundColor: '#FFF5F5', border: '1px solid #FFCDD2', borderRadius: '10px', padding: '10px 12px', fontFamily: 'sans-serif', fontSize: '0.78rem', color: '#C62828', marginBottom: '10px' }}>
-            ⚠️ {creative.errorMessage}
+            ⚠️ {/storyboard/i.test(creative.errorMessage)
+              ? 'Previous video render hit an authorization/model error. Regenerate to test the current pipeline.'
+              : creative.errorMessage}
           </div>
         )}
 
@@ -14836,7 +14831,7 @@ const AdminAiAssistant = ({ onOpenOutreach = null, onProductDeleted, onExecutive
   );
 };
 
-const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 }) => {
+export const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 }) => {
   const [emails, setEmails] = useState([]);
   const [counts, setCounts] = useState({ total: 0, unread: 0, starred: 0, replied: 0, archived: 0 });
   const [imapTelemetry, setImapTelemetry] = useState({
@@ -14899,7 +14894,7 @@ const AdminIonosInbox = ({ onLoadReplyInComposer, onAskTina, refreshTrigger = 0 
 
   useEffect(() => {
     fetchInboxEmails({ status: statusFilter, search: searchQuery });
-  }, [statusFilter, refreshTrigger]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [statusFilter, searchQuery, refreshTrigger]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleManualSync = async () => {
     setIsSyncing(true);
@@ -15799,71 +15794,13 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
 
   const tabs = ['Orders', 'Email', 'Finances', 'Boxes', 'Analytics', 'Curation', 'Calendar', 'Inventory', 'Tests', 'Creative Studio', 'Tina'];
   const [pendingOdiePrompt, setPendingOdiePrompt] = useState('');
-
-  const [emailForm, setEmailForm] = useState({ to: '', subject: '', body: '', inReplyToId: '' });
-  const [isSendingEmail, setIsSendingEmail] = useState(false);
-  const [inboxRefreshKey, setInboxRefreshKey] = useState(0);
-  
-  const emailFormRef = React.useRef(null);
-  const [emailStatus, setEmailStatus] = useState({ type: '', message: '' });
-
-  const [emailLogs, setEmailLogs] = useState([]);
-  
-  useEffect(() => {
-    if (activeTab === 'Outbox') {
-      const fetchLogs = async () => {
-        try {
-          const token = localStorage.getItem('token');
-          const res = await fetch(`${API_BASE_URL}/api/admin/email-logs`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-          if (res.ok) setEmailLogs(await res.json());
-        } catch (err) {
-          console.error('Failed to fetch logs:', err);
-        }
-      };
-      fetchLogs();
-    }
-  }, [activeTab]);
+  const [, setEmailForm] = useState({ to: '', subject: '', body: '', inReplyToId: '' });
 
   const [selectedBlueprint, setSelectedBlueprint] = useState(null);
   const [pushingId, setPushingId] = useState(null);
   const [curationNote, setCurationNote] = useState('');
   const [curationFeedback, setCurationFeedback] = useState({ type: '', text: '' });
   const [pushedProductMap, setPushedProductMap] = useState({});
-
-  const handleSendEmail = async (e) => {
-    e.preventDefault();
-    setIsSendingEmail(true);
-    setEmailStatus({ type: '', message: '' });
-
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/api/admin/send-email`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(emailForm)
-      });
-      const data = await res.json();
-      
-      if (res.ok) {
-        setEmailStatus({ type: 'success', message: 'Email successfully dispatched! ✧' });
-        setEmailForm({ to: '', subject: '', body: '', inReplyToId: '' });
-        setInboxRefreshKey(prev => prev + 1); 
-        
-        setTimeout(() => setEmailStatus({ type: '', message: '' }), 4000);
-      } else {
-        setEmailStatus({ type: 'error', message: data.error || 'Failed to send email.' });
-      }
-    } catch (err) {
-      console.error(err);
-      setEmailStatus({ type: 'error', message: 'Network error while sending email.' });
-    }
-    setIsSendingEmail(false);
-  };
 
   const handlePushRecommendation = async (productId, userId) => {
     if (!userId) {
@@ -16316,9 +16253,6 @@ const AdminDashboard = ({ onAskOdie, adminData, onLogout, backendProducts, onPro
               if (needsBoxesRefresh) {
                 setMonthlyBoxesRefreshKey(prev => prev + 1);
               }
-              if (actions.includes('syncAndReadIonosInbox') || data.repliedInboundEmail || data.inboundEmails) {
-                setInboxRefreshKey(prev => prev + 1);
-              }
               if (onRefreshAdminData) {
                 onRefreshAdminData();
               }
@@ -16445,7 +16379,7 @@ export function FoundingMemberPromoAndCartModule({
     return () => {
       isMounted = false;
     };
-  }, [cartItems, applyStoreCredit, activeToken, currentUser?.storeCreditBalance, currentUser?.pendingVipMysteryBox]);
+  }, [cartItems, applyStoreCredit, activeToken, currentUser]);
 
   const handleRedeemPromo = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -20550,7 +20484,7 @@ function App() {
         listenerHandle.remove();
       }
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // PHASE 5: Guarded Native Push Notification Token Registration (Order Updates & VIP Alerts)
   useEffect(() => {
@@ -22076,7 +22010,7 @@ function App() {
         </div>
       )}
 
-      {(step === 0 || step === 4) && !isCartOpen && (
+      {false && (step === 0 || step === 4) && !isCartOpen && (
         <LilyCustomerConcierge
           embedded={false}
           authToken={localStorage.getItem('token')}
@@ -23675,7 +23609,7 @@ function App() {
 
               <div className="sanctuary-nav-list" style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 4px' }}>
                 {['Blueprint', 'Boutique', 'Favorites', 'Ask Lily', 'Inbox', 'Consultations', 'Order History', 'Account Info'].map(tab => {
-                  const isLockedForFree = isFreeBasicMember && tab === 'Consultations';
+                  const isLockedForFree = isFreeBasicMember && (tab === 'Consultations' || tab === 'Ask Lily');
                   return (
                     <button
                       key={tab}
@@ -24557,7 +24491,26 @@ function App() {
               )}
 
               {/* 2. ASK LILY AI CONCIERGE TAB (INLINE SANCTUARY WORKSPACE — NO FLOATING BUTTON OVERLAY) */}
-              {activeMemberTab === 'Ask Lily' && (
+              {activeMemberTab === 'Ask Lily' && isFreeBasicMember && (
+                <div style={{ animation: 'fadeIn 0.5s ease', backgroundColor: '#230A36', padding: '45px 35px', borderRadius: '22px', border: '2px dashed #E6C27A', boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)', textAlign: 'center' }}>
+                  <span style={{ display: 'inline-block', backgroundColor: '#2E0F49', color: '#E6C27A', border: '1px solid #E6C27A', borderRadius: '18px', padding: '5px 16px', fontSize: '0.82rem', fontWeight: 'bold', fontFamily: 'sans-serif', marginBottom: '14px' }}>
+                    🔒 Paying Member Exclusive
+                  </span>
+                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif", color: '#FFF3D1', marginTop: 0, fontSize: '2.4rem', marginBottom: '12px' }}>
+                    🌸 Lily Is Exclusive to Paying Members
+                  </h2>
+                  <p style={{ color: '#D6C3E8', fontFamily: "'Cormorant Garamond', serif", fontSize: '1.3rem', maxWidth: '640px', margin: '0 auto 28px auto', lineHeight: '1.6' }}>
+                    Personal AI skincare consultations, custom routine building, active ingredient compatibility checks, and live order concierge support with <strong>Lily</strong> are reserved exclusively for paying customers and active members. Start your 14-day free trial (credit card required at checkout) to unlock Lily!
+                  </p>
+                  <EmpowermentButton
+                    text="Start 14-Day Free Trial & Unlock Lily ✧"
+                    onClick={() =>
+                      openPaywallModal("Lily AI Beauty Concierge is reserved exclusively for paying members. Enter your credit card at Stripe Checkout to activate your 14-day free trial and unlock Lily immediately.")
+                    }
+                  />
+                </div>
+              )}
+              {activeMemberTab === 'Ask Lily' && !isFreeBasicMember && (
                 <div style={{ animation: 'fadeIn 0.5s ease', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                   <div
                     style={{
